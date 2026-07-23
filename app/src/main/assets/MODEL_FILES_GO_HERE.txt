@@ -1,0 +1,13 @@
+Place the default high-accuracy model files here:
+
+app/src/main/assets/sherpa-onnx-streaming-zipformer-ctc-zh-int8-2025-06-30/
+  model.int8.onnx
+  tokens.txt
+
+app/src/main/assets/sherpa-onnx-streaming-zipformer-small-ctc-zh-int8-2025-04-01/
+  model.int8.onnx
+  tokens.txt
+
+Native runtime files are packaged by the official static-link AAR. Put it under:
+
+app/libs/sherpa-onnx-static-link-onnxruntime-1.13.4.aar
