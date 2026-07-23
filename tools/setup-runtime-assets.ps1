@@ -94,7 +94,7 @@ if ((Test-Path $modelTarget) -and -not $Force) {
         }
     }
 
-if (-not (Test-Path $modelTarget)) {
+    if (-not (Test-Path $modelTarget)) {
         New-Item -ItemType Directory -Force -Path $modelTarget | Out-Null
         Download-File -Url "$hfBaseUrl/model.int8.onnx?download=true" -OutFile (Join-Path $modelTarget "model.int8.onnx")
         Download-File -Url "$hfBaseUrl/tokens.txt?download=true" -OutFile (Join-Path $modelTarget "tokens.txt")
@@ -127,6 +127,23 @@ foreach ($path in $requiredFiles) {
     }
 }
 
-Write-Host "Runtime assets are ready."
+$expectedHashes = [ordered]@{
+    "app/libs/$aarName" = "DC5AC19A28DEE3BFFC5E5A5D50CB6AFA977703FC4A7EE535A308506990FDD295"
+    "app/src/main/assets/$modelName/model.int8.onnx" = "24FFDC19BA9AAED5A6A9BEAEDE1E087745217D82425CF4041BCA0C696661801E"
+    "app/src/main/assets/$modelName/tokens.txt" = "6193C7EA1C96D0D9A1E9652789B40D13A8A913B434A5451E93158F5A09FD6652"
+    "app/src/main/assets/$quickModelName/model.int8.onnx" = "68C9C943840F7D9CF3E8A4970BA50F404FEB5277F611FA82B7E72267786FA84A"
+    "app/src/main/assets/$quickModelName/tokens.txt" = "6FED8C6C248516F38E7FAA19404B57413E8CE259F1CBC1FA4AEBC86EAC32FDFD"
+}
+
+foreach ($relative in $expectedHashes.Keys) {
+    $path = Join-Path $root $relative
+    $actual = (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash
+    if ($actual -ne $expectedHashes[$relative]) {
+        throw "Checksum mismatch for $relative. Expected $($expectedHashes[$relative]), got $actual."
+    }
+    Write-Host "SHA256 $relative $actual"
+}
+
+Write-Host "Runtime assets are ready and checksum-verified."
 Write-Host "AAR: $aarOut"
 Write-Host "Model: $modelTarget"

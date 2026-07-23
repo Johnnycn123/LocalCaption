@@ -332,7 +332,11 @@ private fun LiveCaptionPanel(
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        "点击下方按钮开始实时字幕",
+                        if (state.isRunning) {
+                            "正在聆听，请开始说话"
+                        } else {
+                            "点击下方按钮开始实时字幕"
+                        },
                         style = MaterialTheme.typography.titleLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,

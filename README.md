@@ -14,6 +14,7 @@
 ![Jetpack Compose](https://img.shields.io/badge/UI-Jetpack%20Compose-4285F4?style=flat-square&logo=jetpackcompose&logoColor=white)
 ![Offline first](https://img.shields.io/badge/ASR-Offline--first-12B886?style=flat-square)
 ![arm64-v8a](https://img.shields.io/badge/ABI-arm64--v8a-5C7CFA?style=flat-square)
+[![Android CI](https://github.com/Johnnycn1213/LocalCaption/actions/workflows/android-ci.yml/badge.svg)](https://github.com/Johnnycn1213/LocalCaption/actions/workflows/android-ci.yml)
 
 </div>
 
@@ -47,6 +48,22 @@ LocalCaption 是一款面向听力辅助场景的 Android 离线实时字幕应�
 | 隐私 | 音频仅在内存中处理，不上传、不落盘 |
 | 无障碍 | TalkBack 标签、状态播报、清晰的焦点顺序 |
 | 系统支持 | Android 8.0+，当前仅构建 `arm64-v8a` |
+
+### 真机实测
+
+以下画面来自 OnePlus PHB110（Android 16）上的真实离线识别，未使用界面模型或生成式截图。安装、启动、精准模型加载和实时字幕均已通过。
+
+<p align="center">
+  <img src="docs/assets/device/oneplus-phb110-live-caption.png" alt="OnePlus PHB110 上的真实离线字幕" width="31%">
+  <img src="docs/assets/device/oneplus-phb110-mode-sheet.png" alt="OnePlus PHB110 上的识别模式选择" width="31%">
+  <img src="docs/assets/device/oneplus-phb110-settings.png" alt="OnePlus PHB110 上的设置页面" width="31%">
+</p>
+
+<p align="center">
+  <img src="docs/assets/device/oneplus-phb110-demo.gif" alt="LocalCaption 真实设备演示" width="42%">
+</p>
+
+OxygenOS 阻止了 ADB 录屏，因此仓库提供由上述真实设备帧组成的 GitHub 原生演示 GIF。完整测试记录见[真机验证报告](docs/device-validation.md)。
 
 ### 识别链路
 
@@ -97,6 +114,16 @@ adb install -r .\app\build\outputs\apk\debug\app-debug.apk
 > [!NOTE]
 > 缺少官方 AAR 时，工程会使用 `app/src/stub/java` 中的编译 stub，方便同步和检查 UI；stub 不能执行真实语音识别。
 
+### 自动化测试
+
+仓库包含 9 个 JVM 单元测试，覆盖端点控制、识别模式、终稿修正和时间格式化。每次 push 和 pull request 都会由 GitHub Actions 执行单元测试、Android Lint 和 Debug 构建：
+
+```powershell
+.\gradlew.bat testDebugUnitTest lintDebug assembleDebug
+```
+
+CI 未下载大模型，因此其中的 APK 是用于编译验证的 stub 构建；真实识别构建请先运行运行资产准备脚本。
+
 ### 模型与运行资产
 
 运行脚本后，文件应位于以下目录：
@@ -141,17 +168,17 @@ LocalCaption 默认只在设备本地处理语音。应用不会把音频上传�
 - [x] 快速 / 精准双模型切换与模式持久化
 - [x] 历史记录、收藏与字号设置
 - [x] 基础 TalkBack 支持
-- [ ] 完成多机型 30 分钟稳定性与功耗测试
-- [ ] 补充真实设备截图和演示视频
-- [ ] 增加自动化测试与 GitHub Actions
-- [ ] 完成依赖、模型及发行包许可证审查
-- [ ] 建立可重复的签名 Release 构建流程
+- [x] 补充真实设备截图和演示（真实帧 GIF）
+- [x] 增加自动化测试与 GitHub Actions
+- [x] 完成依赖、模型及发行包许可证审查
+- [x] 建立可重复、可验证的签名 Release 构建流程
+- [ ] 完成多机型 30 分钟稳定性与功耗测试（本轮按要求略过）
 
-详细真机验证步骤见 [第二阶段 POC 检查单](docs/phase2-poc-checklist.md)。
+详细资料：[真机验证报告](docs/device-validation.md) · [许可证审查](docs/license-review.md) · [签名发布流程](docs/release-signing.md) · [第二阶段 POC 检查单](docs/phase2-poc-checklist.md)
 
 ### 许可证
 
-仓库暂未附加开源许可证。在许可证正式确定前，源码默认保留全部权利。sherpa-onnx、ONNX Runtime 和语音模型分别受其上游许可证与模型卡约束；分发 APK 或模型前，请逐项核验。
+仓库暂未附加开源许可证，在许可证正式确定前源码保留全部权利。依赖审查已确认 sherpa-onnx、ONNX Runtime 和常规 Android/Kotlin 依赖的许可证；但两个语音模型仓库均未声明明确的再分发许可证。因此，**当前不得公开分发包含模型的 APK/AAB**。详见[许可证审查](docs/license-review.md)与[第三方声明](THIRD_PARTY_NOTICES.md)。
 
 ---
 
@@ -183,6 +210,22 @@ LocalCaption is an offline live-caption app for Android, designed for hearing-as
 | Privacy | In-memory audio processing; no upload and no audio persistence |
 | Accessibility | TalkBack labels, status announcements, and ordered focus |
 | Platform | Android 8.0+; `arm64-v8a` builds only for now |
+
+### Real-device proof
+
+The following captures come from real offline recognition on a OnePlus PHB110 running Android 16. No UI mockups or generated screenshots are used. Installation, launch, Accurate-model loading, and live captions all passed.
+
+<p align="center">
+  <img src="docs/assets/device/oneplus-phb110-live-caption.png" alt="Real offline captions on a OnePlus PHB110" width="31%">
+  <img src="docs/assets/device/oneplus-phb110-mode-sheet.png" alt="Recognition mode selection on a OnePlus PHB110" width="31%">
+  <img src="docs/assets/device/oneplus-phb110-settings.png" alt="Settings on a OnePlus PHB110" width="31%">
+</p>
+
+<p align="center">
+  <img src="docs/assets/device/oneplus-phb110-demo.gif" alt="LocalCaption real-device demo" width="42%">
+</p>
+
+OxygenOS blocked ADB screen recording, so the repository uses a GitHub-native animated demo assembled from the real device frames above. See the [device validation report](docs/device-validation.md) for details.
 
 ### Recognition pipeline
 
@@ -233,6 +276,16 @@ adb install -r .\app\build\outputs\apk\debug\app-debug.apk
 > [!NOTE]
 > When the official AAR is missing, the project falls back to compile-only stubs under `app/src/stub/java`. This keeps source and UI checks available, but the stubs cannot perform real speech recognition.
 
+### Automated checks
+
+Nine JVM unit tests cover endpoint control, recognition modes, final-result correction, and time formatting. GitHub Actions runs unit tests, Android Lint, and a Debug build for every push and pull request:
+
+```powershell
+.\gradlew.bat testDebugUnitTest lintDebug assembleDebug
+```
+
+CI intentionally omits the large model assets, so its APK is a compile-validation stub build. Run the runtime-asset setup script before building an APK with real recognition.
+
 ### Runtime assets
 
 After setup, the expected local layout is:
@@ -277,17 +330,17 @@ LocalCaption processes speech locally by default. It does not upload audio or pe
 - [x] Quick / Accurate model switching with persisted mode selection
 - [x] History, favorites, and caption-size settings
 - [x] Basic TalkBack support
-- [ ] Complete 30-minute stability and power tests across multiple devices
-- [ ] Add real-device screenshots and a demo video
-- [ ] Add automated tests and GitHub Actions
-- [ ] Review all dependency, model, and distribution licenses
-- [ ] Create a reproducible signed release pipeline
+- [x] Add real-device screenshots and a real-frame animated demo
+- [x] Add automated tests and GitHub Actions
+- [x] Review dependency, model, and distribution licenses
+- [x] Create a reproducible, verified signed-release pipeline
+- [ ] Complete 30-minute stability and power tests across multiple devices (skipped for this iteration as requested)
 
-See the [Phase 2 device POC checklist](docs/phase2-poc-checklist.md) for the current test plan (Chinese).
+References: [device validation](docs/device-validation.md) · [license review](docs/license-review.md) · [signed releases](docs/release-signing.md) · [Phase 2 POC checklist](docs/phase2-poc-checklist.md)
 
 ### License
 
-No open-source license has been attached to this repository yet; all rights are reserved until one is selected. sherpa-onnx, ONNX Runtime, and the ASR models are governed by their respective upstream licenses and model cards. Review each one before distributing an APK or model assets.
+No open-source license has been attached to this repository; all rights are reserved until one is selected. The dependency review identified the licenses for sherpa-onnx, ONNX Runtime, and the normal Android/Kotlin dependencies. However, neither ASR model repository states explicit redistribution terms. **Do not publicly distribute model-containing APK/AAB files at this time.** See the [license review](docs/license-review.md) and [third-party notices](THIRD_PARTY_NOTICES.md).
 
 ---
 
