@@ -219,9 +219,9 @@ private fun CompactStatusHeader(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
-                    Text("实时字幕", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Text("中文普通话实时字幕", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     Text(
-                        "全部离线处理，不保存音频",
+                        "离线识别普通话，不保存音频",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -313,7 +313,7 @@ private fun LiveCaptionPanel(
         modifier = modifier
             .fillMaxWidth()
             .semantics {
-                contentDescription = "实时字幕内容"
+                contentDescription = "中文普通话实时字幕内容"
             },
         shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -324,7 +324,7 @@ private fun LiveCaptionPanel(
                 .padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Text("实时字幕", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text("字幕内容", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
 
             if (!hasText) {
                 Box(
@@ -332,7 +332,11 @@ private fun LiveCaptionPanel(
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        "点击下方按钮开始实时字幕",
+                        if (state.isRunning) {
+                            "正在聆听，请说普通话"
+                        } else {
+                            "点击下方按钮开始普通话字幕"
+                        },
                         style = MaterialTheme.typography.titleLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
@@ -448,7 +452,7 @@ private fun RecognitionModeSheet(
     ) {
         Text("识别模式", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Text(
-            if (recognitionRunning) "实时字幕运行中，停止后可切换模式。" else "选择速度或准确率优先。",
+            if (recognitionRunning) "实时字幕运行中，停止后可切换模式。" else "选择普通话字幕的停顿分段方式。",
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         RecognitionMode.entries.forEach { mode ->
@@ -551,15 +555,12 @@ private enum class SettingsSheet {
 }
 
 private fun RecognitionMode.compactModelName(): String {
-    return when (this) {
-        RecognitionMode.Quick -> "Zipformer Small"
-        RecognitionMode.Accurate -> "Zipformer 155MB"
-    }
+    return "Zipformer 14M"
 }
 
 private fun RecognitionMode.userFacingDescription(): String {
     return when (this) {
-        RecognitionMode.Quick -> "使用 25MB Zipformer Small，低延迟。"
-        RecognitionMode.Accurate -> "使用 155MB 模型，准确率优先。"
+        RecognitionMode.Quick -> "使用同一普通话模型，短暂停顿后尽快完成一段字幕。"
+        RecognitionMode.Accurate -> "使用同一普通话模型，等待更长停顿，减少短暂停顿造成的断句。"
     }
 }

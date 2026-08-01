@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">本地实时字幕</string>
+    <string name="app_name">普通话实时字幕</string>
     <string name="start_transcription">开始实时字幕</string>
     <string name="stop_transcription">停止实时字幕</string>
-    <string name="listening_microphone">正在监听麦克风</string>
-    <string name="recognizing">正在识别</string>
+    <string name="listening_microphone">正在聆听普通话语音</string>
+    <string name="recognizing">正在识别普通话</string>
     <string name="idle">未开始</string>
     <string name="no_transcripts">暂无转写记录</string>
     <string name="favorited">已收藏</string>
@@ -15,14 +15,14 @@
     <string name="large">超大</string>
     <string name="microphone_permission_denied">麦克风权限被拒绝</string>
     <string name="open_microphone_permission">请前往系统设置开启麦克风权限</string>
-    <string name="live_caption">实时字幕</string>
+    <string name="live_caption">中文普通话实时字幕</string>
     <string name="history">历史记录</string>
     <string name="favorites">收藏夹</string>
     <string name="favorite">收藏</string>
     <string name="unfavorite">取消收藏</string>
     <string name="delete">删除</string>
     <string name="copy_text">复制文本</string>
-    <string name="offline_privacy">全部离线处理，不保存音频</string>
-    <string name="notification_channel_name">实时字幕服务</string>
-    <string name="notification_running">正在运行实时字幕</string>
+    <string name="offline_privacy">中文普通话离线识别，不保存音频</string>
+    <string name="notification_channel_name">普通话实时字幕服务</string>
+    <string name="notification_running">正在识别普通话并生成字幕</string>
 </resources>

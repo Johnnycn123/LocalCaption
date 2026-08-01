@@ -1,298 +1,154 @@
 <div align="center">
 
-<img src="docs/assets/localcaption-hero.png" alt="LocalCaption — private, on-device live captions for Android" width="100%">
+# LocalCaption｜面向听障人士的中文普通话离线实时字幕
 
-# LocalCaption · 本地实时字幕
+**把身边的普通话，在 Android 手机上实时显示为大字字幕。**
 
-**让每一句话都看得见。**  
-**Private, on-device live captions for Android.**
+本项目只面向中文普通话语音识别，不是多语言字幕应用。
 
-[简体中文](#简体中文) · [English](#english)
+[功能与边界](#功能与边界) · [真机画面](#真机画面) · [自行构建](#自行构建) · [English](README.en.md)
 
 ![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white)
-![Kotlin 2.0.21](https://img.shields.io/badge/Kotlin-2.0.21-7F52FF?style=flat-square&logo=kotlin&logoColor=white)
-![Jetpack Compose](https://img.shields.io/badge/UI-Jetpack%20Compose-4285F4?style=flat-square&logo=jetpackcompose&logoColor=white)
-![Offline first](https://img.shields.io/badge/ASR-Offline--first-12B886?style=flat-square)
+![中文普通话](https://img.shields.io/badge/识别语言-中文普通话-D93025?style=flat-square)
+![本机识别](https://img.shields.io/badge/音频-本机处理-12B886?style=flat-square)
 ![arm64-v8a](https://img.shields.io/badge/ABI-arm64--v8a-5C7CFA?style=flat-square)
+[![Android 自动化检查](https://github.com/Johnnycn1213/LocalCaption/actions/workflows/android-ci.yml/badge.svg)](https://github.com/Johnnycn1213/LocalCaption/actions/workflows/android-ci.yml)
 
 </div>
 
----
-
-## 简体中文
-
-LocalCaption 是一款面向听力辅助场景的 Android 离线实时字幕应用。它在手机本地完成音频采集和中文语音识别，将对话持续转换成大字、高对比度字幕；音频不会上传到服务器，也不会保存为录音文件。
+LocalCaption 为听障人士和有听力损失的用户提供面对面沟通辅助：说话者靠近手机麦克风说普通话，应用在手机本地完成流式语音识别，屏幕持续显示高对比度字幕。运行时不上传或保存音频；有文字的会话会自动保存在本机，并可逐条删除。
 
 > [!IMPORTANT]
-> 项目目前处于真机 POC 阶段，仅支持 `arm64-v8a`。它是辅助沟通工具，不是医疗器械，也不应作为紧急信息或安全关键场景中的唯一沟通方式。
+> 当前版本仍处于 POC 阶段，仅支持 `arm64-v8a`。[GitHub Releases](https://github.com/Johnnycn1213/LocalCaption/releases) 提供 `v0.5.0-beta.1` 预发行版的已签名 APK；AAB 可作为附加产物提供。新模型尚未完成真机验证，因此它不是稳定版。LocalCaption 不是医疗器械，也不能作为急救、医疗或其他安全关键场景中的唯一沟通方式。
 
-### 为什么选择 LocalCaption
+## 功能与边界
 
-- **真正离线**：基于 sherpa-onnx 流式 Zipformer CTC，在设备端完成识别。
-- **隐私优先**：不上传音频，不保存 PCM、WAV 或其他录音文件。
-- **双模式识别**：快速模式优先低延迟，精准模式优先识别效果。
-- **无障碍设计**：大字号、高对比、大触控区域、少层级，并提供基础 TalkBack 语义。
-- **记录可控**：每次会话保存为一条纯文本记录，可复制、收藏或删除。
-- **后台可用**：通过麦克风前景服务和持续通知维持识别任务。
-
-### 功能一览
-
-| 能力 | 当前实现 |
+| 项目 | 当前情况 |
 | --- | --- |
-| 实时字幕 | partial 持续刷新，final 结果写入会话 |
-| 快速模式 | 约 25 MB Zipformer Small，低延迟优先 |
-| 精准模式 | 约 155 MB Zipformer，准确率优先 |
-| 字幕显示 | 标准 / 大 / 超大三档字号，自动滚动 |
-| 本地记录 | Room 纯文本历史、收藏、复制与删除 |
-| 隐私 | 音频仅在内存中处理，不上传、不落盘 |
-| 无障碍 | TalkBack 标签、状态播报、清晰的焦点顺序 |
-| 系统支持 | Android 8.0+，当前仅构建 `arm64-v8a` |
+| 识别语言 | 中文普通话；没有针对粤语、吴语等方言或其他语言优化 |
+| 实时字幕 | 流式 partial 字幕持续刷新，final 文本写入当前会话 |
+| 显示方式 | 标准、大、超大三档字号；高对比度；自动滚动 |
+| 识别模式 | “短停顿模式”和“长停顿模式”共用同一套中文普通话 Zipformer 14M（INT8）模型，仅采用不同的停顿切分策略；模式名称不代表准确率高低 |
+| 本地记录 | 有文本的会话结束时自动保存到 Room，可复制、收藏或逐条删除 |
+| 音频隐私 | 运行时只在内存中处理麦克风音频，不上传、不生成录音文件 |
+| 无障碍 | 已实现大触控区域和基础 TalkBack 语义；尚未完成系统化真机验证 |
+| 后台行为 | 按 Home 后前景服务可继续；从最近任务中划掉应用会停止识别 |
+| 音频来源 | 只采集手机麦克风附近声音，不直接捕获电话或系统媒体音频 |
+| 系统支持 | Android 8.0 及以上，目前只构建 `arm64-v8a` |
 
-### 识别链路
+## 真机画面
+
+以下画面来自 OnePlus PHB110（Android 16）上的既有离线 POC。该设备完成了 Debug APK 安装、应用启动、旧版 2025 CTC 模型加载和简短普通话出字检查。当前发行版已经迁移到 Apache-2.0 的 14M Transducer 模型；由于已无法继续连接这台设备，本次迁移只完成桌面构建、签名和静态检查，没有完成新模型的真机运行验证。历史画面不能作为当前模型已经通过真机验证的证据，也不能代表识别准确率、复杂环境效果或多机型兼容性。
+
+<p align="center">
+  <img src="docs/assets/device/oneplus-phb110-live-caption.png" alt="OnePlus PHB110 上的中文普通话实时字幕" width="31%">
+  <img src="docs/assets/device/oneplus-phb110-mode-sheet.png" alt="OnePlus PHB110 上的旧版普通话模型选择" width="31%">
+  <img src="docs/assets/device/oneplus-phb110-settings.png" alt="OnePlus PHB110 上的字幕显示设置" width="31%">
+</p>
+
+<p align="center">
+  <img src="docs/assets/device/oneplus-phb110-demo.gif" alt="由真实设备截图帧组成的 LocalCaption 演示" width="42%">
+</p>
+
+由于该设备的 OxygenOS 阻止 ADB `screenrecord`，上方 GIF 是真实截图帧轮播，不是连续录屏。截图未使用生成式界面或设备模型。详细记录见[真机验证报告](docs/device-validation.md)。
+
+目前没有 WER、端到端延迟、噪声、口音、30 分钟稳定性、功耗、多机型或完整 TalkBack 真机数据；这些项目不列为已完成能力。
+
+## 为什么在本机识别
+
+- 应用清单不申请网络权限，识别时不会把音频发送到服务器。
+- 原始音频只用于内存中的流式识别，不写入 PCM、WAV 或其他录音文件。
+- 转写文本和时间等会话信息保存在本机 Room 数据库中。
+- 有文本的会话停止时会自动保存；历史页面支持复制、收藏和逐条删除。
+- 首次准备构建工具、sherpa-onnx AAR 和普通话模型时仍需联网下载文件。
+
+## 中文普通话识别链路
 
 ```text
-麦克风
-  └─ AudioRecord · 16 kHz · PCM 16-bit · Mono
-       └─ sherpa-onnx Streaming Zipformer CTC
-            ├─ partial → 实时字幕
-            └─ final   → 会话文本 → Room
+手机麦克风
+  └─ AudioRecord · 16 kHz · PCM 16-bit · 单声道
+       └─ sherpa-onnx Streaming Zipformer Transducer 14M（中文普通话）
+            ├─ partial → 屏幕实时字幕
+            └─ final   → 会话文本 → Room 本地数据库
 ```
 
-### 快速开始
+## 自行构建
 
-#### 环境要求
+需要直接安装时，请从 [GitHub Releases](https://github.com/Johnnycn1213/LocalCaption/releases) 下载 `v0.5.0-beta.1` 预发行版的已签名 APK。它用于在明确知晓“新模型尚未真机验证”的前提下试用，不是稳定版。仓库同时保留完整的源代码构建路径，开发者可以下载经过 SHA-256 固定的运行资产并自行构建。
+
+### 环境要求
 
 - Windows PowerShell 5.1 或更高版本
-- 可联网下载 Android 构建工具、sherpa-onnx AAR 与模型
-- 一台 Android 8.0+ 的 arm64 真机
-
-仓库提供了完整的本地准备脚本。大体积模型、AAR、Android SDK 和 JDK 都不会提交到 Git：
+- 可联网下载 Android 构建工具、sherpa-onnx AAR 和 14M 中文普通话模型
+- JDK 17、Android SDK 35；也可由仓库脚本准备
 
 ```powershell
 # 1. 准备 JDK 17、Gradle 8.10.2 和 Android SDK 35
 powershell -ExecutionPolicy Bypass -File .\tools\setup-build-toolchain.ps1
 
-# 2. 下载 sherpa-onnx AAR 与快速/精准模型
+# 2. 下载 sherpa-onnx AAR 和 14M 中文普通话模型
 powershell -ExecutionPolicy Bypass -File .\tools\setup-runtime-assets.ps1
 
-# 3. 检查运行资产
+# 3. 校验运行资产和 SHA-256
 powershell -ExecutionPolicy Bypass -File .\tools\verify-runtime-assets.ps1
 
 # 4. 构建 Debug APK
 powershell -ExecutionPolicy Bypass -File .\tools\build-debug-apk.ps1
 ```
 
-构建完成后，APK 位于：
-
-```text
-app/build/outputs/apk/debug/app-debug.apk
-```
-
-如已配置 `adb`，可安装到设备：
-
-```powershell
-adb install -r .\app\build\outputs\apk\debug\app-debug.apk
-```
+APK 输出到 `app/build/outputs/apk/debug/app-debug.apk`。
 
 > [!NOTE]
-> 缺少官方 AAR 时，工程会使用 `app/src/stub/java` 中的编译 stub，方便同步和检查 UI；stub 不能执行真实语音识别。
+> 本地缺少 sherpa-onnx AAR 时，工程会启用 `app/src/stub/java` 中的编译 stub。stub 只用于 CI、界面编译和静态检查，不能执行语音识别。
 
-### 模型与运行资产
+## 自动化检查
 
-运行脚本后，文件应位于以下目录：
-
-```text
-app/libs/sherpa-onnx-static-link-onnxruntime-1.13.4.aar
-
-app/src/main/assets/
-├─ sherpa-onnx-streaming-zipformer-small-ctc-zh-int8-2025-04-01/
-│  ├─ model.int8.onnx
-│  └─ tokens.txt
-└─ sherpa-onnx-streaming-zipformer-ctc-zh-int8-2025-06-30/
-   ├─ model.int8.onnx
-   └─ tokens.txt
-```
-
-这些二进制文件体积较大，并可能受各自许可证约束，因此已通过 `.gitignore` 排除。请不要直接提交到源码仓库。
-
-### 项目结构
-
-```text
-app/src/main/java/com/johnny/localcaption/
-├─ asr/       # 模型管理、流式识别、端点检测与终稿修正
-├─ audio/     # AudioRecord 采集与音频分块
-├─ data/      # Room 数据库、DAO 与仓库
-├─ service/   # 前景服务、通知与识别状态
-├─ ui/        # Compose 页面、组件与主题
-└─ util/      # 权限、时间与调度器工具
-
-tools/        # 构建工具链、运行资产、校验与 APK 构建脚本
-docs/         # 真机 POC 检查单与项目图片
-```
-
-### 隐私说明
-
-LocalCaption 默认只在设备本地处理语音。应用不会把音频上传到服务器，也不会保存原始音频、PCM 或 WAV 缓存。用户选择保留的转写文本和元数据存储在本机 Room 数据库中，并可随时删除。
-
-### 当前状态与路线图
-
-- [x] Compose + Material 3 主界面
-- [x] 流式识别、前景服务与持续通知
-- [x] 快速 / 精准双模型切换与模式持久化
-- [x] 历史记录、收藏与字号设置
-- [x] 基础 TalkBack 支持
-- [ ] 完成多机型 30 分钟稳定性与功耗测试
-- [ ] 补充真实设备截图和演示视频
-- [ ] 增加自动化测试与 GitHub Actions
-- [ ] 完成依赖、模型及发行包许可证审查
-- [ ] 建立可重复的签名 Release 构建流程
-
-详细真机验证步骤见 [第二阶段 POC 检查单](docs/phase2-poc-checklist.md)。
-
-### 许可证
-
-仓库暂未附加开源许可证。在许可证正式确定前，源码默认保留全部权利。sherpa-onnx、ONNX Runtime 和语音模型分别受其上游许可证与模型卡约束；分发 APK 或模型前，请逐项核验。
-
----
-
-## English
-
-LocalCaption is an offline live-caption app for Android, designed for hearing-assistance scenarios. It captures speech and performs Chinese streaming ASR entirely on the device, presenting the conversation as large, high-contrast captions. Audio is never uploaded or stored as a recording.
-
-> [!IMPORTANT]
-> This project is currently a device-POC and supports `arm64-v8a` only. It is an assistive communication tool, not a medical device, and should not be the sole communication channel for emergencies or safety-critical situations.
-
-### Why LocalCaption
-
-- **Fully on-device** — streaming Zipformer CTC inference powered by sherpa-onnx.
-- **Privacy first** — no audio uploads and no PCM, WAV, or recording files written to disk.
-- **Two recognition modes** — Quick favors lower latency; Accurate favors recognition quality.
-- **Accessible by design** — large type, high contrast, generous touch targets, shallow navigation, and basic TalkBack semantics.
-- **User-controlled history** — sessions are stored as plain text and can be copied, favorited, or deleted.
-- **Background continuity** — a microphone foreground service keeps recognition active with a persistent notification.
-
-### Feature overview
-
-| Capability | Current implementation |
-| --- | --- |
-| Live captions | Continuously updated partial results and finalized session text |
-| Quick mode | ~25 MB Zipformer Small model, optimized for latency |
-| Accurate mode | ~155 MB Zipformer model, optimized for accuracy |
-| Caption display | Standard / Large / Extra Large text with auto-scroll |
-| Local history | Room-backed text history, favorites, copy, and delete |
-| Privacy | In-memory audio processing; no upload and no audio persistence |
-| Accessibility | TalkBack labels, status announcements, and ordered focus |
-| Platform | Android 8.0+; `arm64-v8a` builds only for now |
-
-### Recognition pipeline
-
-```text
-Microphone
-  └─ AudioRecord · 16 kHz · PCM 16-bit · Mono
-       └─ sherpa-onnx Streaming Zipformer CTC
-            ├─ partial → live caption
-            └─ final   → session text → Room
-```
-
-### Quick start
-
-#### Requirements
-
-- Windows PowerShell 5.1 or later
-- Network access for the Android toolchain, sherpa-onnx AAR, and model downloads
-- An arm64 device running Android 8.0 or later
-
-The repository includes scripts for a reproducible local setup. Large models, the AAR, Android SDK, and JDK remain outside Git:
+仓库包含 10 个 JVM 单元测试，覆盖端点控制、模型模式恢复、终稿修正和时间格式化。`main` 分支提交与 Pull Request 会运行单元测试、Android Lint 和 Debug 编译；Pull Request 还会执行依赖变更审查。
 
 ```powershell
-# 1. Prepare JDK 17, Gradle 8.10.2, and Android SDK 35
-powershell -ExecutionPolicy Bypass -File .\tools\setup-build-toolchain.ps1
-
-# 2. Download the sherpa-onnx AAR and both ASR models
-powershell -ExecutionPolicy Bypass -File .\tools\setup-runtime-assets.ps1
-
-# 3. Verify runtime assets
-powershell -ExecutionPolicy Bypass -File .\tools\verify-runtime-assets.ps1
-
-# 4. Build a debug APK
-powershell -ExecutionPolicy Bypass -File .\tools\build-debug-apk.ps1
+.\gradlew.bat testDebugUnitTest lintDebug assembleDebug
 ```
 
-The resulting APK is written to:
+GitHub Actions 不下载 AAR 或大模型，因此生成的是编译验证用 stub APK。CI 通过只说明代码、测试、Lint 和 stub 构建通过，不代表真实普通话识别效果。
 
-```text
-app/build/outputs/apk/debug/app-debug.apk
-```
+## 签名发行与许可证
 
-Install it with `adb` if available:
+仓库已经建立可重复的签名 APK/AAB 构建流程，包括单元测试、Release Lint、签名验证和 SHA-256 清单。签名凭据只通过本地环境变量或 GitHub Actions Secrets 注入，不提交到 Git。
 
-```powershell
-adb install -r .\app\build\outputs\apk\debug\app-debug.apk
-```
+常规 Android/Kotlin 依赖、sherpa-onnx、ONNX Runtime 和随包提供的 14M 中文普通话模型均已完成许可证审查。模型仓库 `csukuangfj/sherpa-onnx-streaming-zipformer-zh-14M-2023-02-23` 标注为 Apache-2.0，可随 APK/AAB 再分发；发行包必须同时保留相应的版权归属、许可证与第三方声明。
 
-> [!NOTE]
-> When the official AAR is missing, the project falls back to compile-only stubs under `app/src/stub/java`. This keeps source and UI checks available, but the stubs cannot perform real speech recognition.
+详见[许可证审查](docs/license-review.md)、[第三方声明](THIRD_PARTY_NOTICES.md)和[签名发布流程](docs/release-signing.md)。
 
-### Runtime assets
+## 项目状态
 
-After setup, the expected local layout is:
+- [x] 中文普通话流式识别、前景服务和持续通知
+- [x] 单一 14M 本机普通话模型与两种停顿切分策略
+- [x] 大字字幕、高对比度、本地历史和基础无障碍语义
+- [x] 旧版模型配置在单台 OnePlus PHB110 上的有限链路 POC、真实截图和真实帧 GIF
+- [x] JVM 单元测试、Android Lint、GitHub Actions 和依赖审查
+- [x] 依赖、模型、发行包许可证审查
+- [x] 可重复并可验证的签名 APK/AAB 构建流程
+- [ ] 普通话 WER、延迟、噪声与口音基准
+- [ ] 多机型、30 分钟稳定性、功耗和完整 TalkBack 真机验证
 
-```text
-app/libs/sherpa-onnx-static-link-onnxruntime-1.13.4.aar
+## 项目文档
 
-app/src/main/assets/
-├─ sherpa-onnx-streaming-zipformer-small-ctc-zh-int8-2025-04-01/
-│  ├─ model.int8.onnx
-│  └─ tokens.txt
-└─ sherpa-onnx-streaming-zipformer-ctc-zh-int8-2025-06-30/
-   ├─ model.int8.onnx
-   └─ tokens.txt
-```
+- [真机验证事实](docs/device-validation.md)
+- [中文普通话真机 POC 检查单](docs/phase2-poc-checklist.md)
+- [依赖与发行许可证审查](docs/license-review.md)
+- [签名 Release 构建流程](docs/release-signing.md)
+- [第三方软件与模型声明](THIRD_PARTY_NOTICES.md)
 
-These binaries are intentionally excluded by `.gitignore` because of their size and separate licensing requirements.
+## English summary
 
-### Project layout
+LocalCaption is an offline Android live-caption app built specifically for Mandarin Chinese speech recognition and hearing accessibility. It turns nearby microphone speech into large on-screen captions without uploading or recording audio. Signed APKs are distributed through [GitHub Releases](https://github.com/Johnnycn1213/LocalCaption/releases). The app uses one Apache-2.0-licensed 14M Mandarin model with two pause-segmentation modes; this does not imply an accuracy ranking.
 
-```text
-app/src/main/java/com/johnny/localcaption/
-├─ asr/       # Model management, streaming ASR, endpointing, correction
-├─ audio/     # AudioRecord capture and chunking
-├─ data/      # Room database, DAO, and repository
-├─ service/   # Foreground service, notification, recognition state
-├─ ui/        # Compose screens, components, and theme
-└─ util/      # Permissions, time, and dispatcher utilities
-
-tools/        # Toolchain, runtime-asset, verification, and build scripts
-docs/         # Device POC checklist and project artwork
-```
-
-### Privacy
-
-LocalCaption processes speech locally by default. It does not upload audio or persist raw audio, PCM, or WAV caches. Transcript text and metadata that the user chooses to keep are stored in the on-device Room database and can be deleted at any time.
-
-### Status and roadmap
-
-- [x] Compose + Material 3 interface
-- [x] Streaming recognition, foreground service, and persistent notification
-- [x] Quick / Accurate model switching with persisted mode selection
-- [x] History, favorites, and caption-size settings
-- [x] Basic TalkBack support
-- [ ] Complete 30-minute stability and power tests across multiple devices
-- [ ] Add real-device screenshots and a demo video
-- [ ] Add automated tests and GitHub Actions
-- [ ] Review all dependency, model, and distribution licenses
-- [ ] Create a reproducible signed release pipeline
-
-See the [Phase 2 device POC checklist](docs/phase2-poc-checklist.md) for the current test plan (Chinese).
-
-### License
-
-No open-source license has been attached to this repository yet; all rights are reserved until one is selected. sherpa-onnx, ONNX Runtime, and the ASR models are governed by their respective upstream licenses and model cards. Review each one before distributing an APK or model assets.
+Read the attached [English introduction](README.en.md) for details.
 
 ---
 
 <div align="center">
 
-Built for clearer conversations · 为更清晰的沟通而设计
+为听障沟通而做，专注中文普通话识别。
 
 </div>

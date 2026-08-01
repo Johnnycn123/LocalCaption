@@ -9,7 +9,10 @@ app/schemas/
 .runtime-cache/
 .toolchain/
 dist/
-local.properties
+artifacts/
+.secrets/
+*.jks
+*.keystore
 
 # Large runtime assets are copied locally when testing; do not commit model binaries.
 app/src/main/assets/sherpa-onnx-*/

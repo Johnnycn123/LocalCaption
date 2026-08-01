@@ -5,6 +5,22 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
+fun secret(name: String): String? {
+    return providers.gradleProperty(name).orNull?.takeIf { it.isNotBlank() }
+        ?: System.getenv(name)?.takeIf { it.isNotBlank() }
+}
+
+val releaseStoreFile = secret("LOCALCAPTION_STORE_FILE")
+val releaseStorePassword = secret("LOCALCAPTION_STORE_PASSWORD")
+val releaseKeyAlias = secret("LOCALCAPTION_KEY_ALIAS")
+val releaseKeyPassword = secret("LOCALCAPTION_KEY_PASSWORD")
+val hasReleaseSigning = listOf(
+    releaseStoreFile,
+    releaseStorePassword,
+    releaseKeyAlias,
+    releaseKeyPassword,
+).all { it != null }
+
 android {
     namespace = "com.johnny.localcaption"
     compileSdk = 35
@@ -14,13 +30,28 @@ android {
         applicationId = "com.johnny.localcaption"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.4.1-mode-persist"
+        versionCode = 2
+        versionName = "0.5.0-beta.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         ndk {
             abiFilters += listOf("arm64-v8a")
+        }
+    }
+
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = file(releaseStoreFile!!)
+                storePassword = releaseStorePassword!!
+                keyAlias = releaseKeyAlias!!
+                keyPassword = releaseKeyPassword!!
+                enableV1Signing = true
+                enableV2Signing = true
+                enableV3Signing = true
+                enableV4Signing = true
+            }
         }
     }
 
@@ -31,6 +62,9 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
@@ -90,4 +124,22 @@ dependencies {
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(platform(libs.androidx.compose.bom))
+}
+
+tasks.register("verifyReleaseSigning") {
+    group = "verification"
+    description = "Fails unless all release-signing values are configured."
+    doLast {
+        check(hasReleaseSigning) {
+            "Release signing requires LOCALCAPTION_STORE_FILE, LOCALCAPTION_STORE_PASSWORD, " +
+                "LOCALCAPTION_KEY_ALIAS, and LOCALCAPTION_KEY_PASSWORD."
+        }
+        check(file(releaseStoreFile!!).isFile) {
+            "Release keystore does not exist: $releaseStoreFile"
+        }
+    }
+}
+
+tasks.matching { it.name == "assembleRelease" || it.name == "bundleRelease" }.configureEach {
+    dependsOn("verifyReleaseSigning")
 }

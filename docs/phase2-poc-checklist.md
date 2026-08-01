@@ -1,4 +1,6 @@
-# 第二阶段真机 POC 检查单
+# 中文普通话真机 POC 检查单
+
+> 当前没有可用实机，本次 `v0.5.0-beta.1` 发布不执行本检查单。本文仅保留为以后重新具备设备条件时的验证模板，任何未执行项目都不得记为已通过。
 
 ## 运行资产
 
@@ -8,13 +10,13 @@
 powershell -ExecutionPolicy Bypass -File .\tools\verify-runtime-assets.ps1
 ```
 
-期望三项均为 `OK`：
+期望以下五项均为 `OK`：
 
 - `app/libs/sherpa-onnx-static-link-onnxruntime-1.13.4.aar`
-- `app/src/main/assets/sherpa-onnx-streaming-zipformer-ctc-zh-int8-2025-06-30/model.int8.onnx`
-- `app/src/main/assets/sherpa-onnx-streaming-zipformer-ctc-zh-int8-2025-06-30/tokens.txt`
-- `app/src/main/assets/sherpa-onnx-streaming-zipformer-small-ctc-zh-int8-2025-04-01/model.int8.onnx`
-- `app/src/main/assets/sherpa-onnx-streaming-zipformer-small-ctc-zh-int8-2025-04-01/tokens.txt`
+- `app/src/main/assets/sherpa-onnx-streaming-zipformer-zh-14M-2023-02-23/encoder-epoch-99-avg-1.int8.onnx`
+- `app/src/main/assets/sherpa-onnx-streaming-zipformer-zh-14M-2023-02-23/decoder-epoch-99-avg-1.int8.onnx`
+- `app/src/main/assets/sherpa-onnx-streaming-zipformer-zh-14M-2023-02-23/joiner-epoch-99-avg-1.int8.onnx`
+- `app/src/main/assets/sherpa-onnx-streaming-zipformer-zh-14M-2023-02-23/tokens.txt`
 
 ## 构建
 
@@ -29,15 +31,15 @@ powershell -ExecutionPolicy Bypass -File .\tools\verify-runtime-assets.ps1
 ## 首次启动
 
 1. 安装 Debug APK。
-2. 打开应用，确认主屏显示“本地实时字幕”。
-3. 点击“开始实时转写”。
+2. 打开应用，确认主屏显示“普通话实时字幕”。
+3. 点击“开始实时字幕”。
 4. 授权麦克风权限。
 5. Android 13 及以上授权通知权限。
-6. 确认系统通知栏出现“正在实时转写”常驻通知。
+6. 确认系统通知栏出现普通话实时字幕常驻通知。
 
 ## 识别链路
 
-1. 正常说一段中文，例如“大家好，我们正在测试本地实时字幕”。
+1. 使用标准中文普通话说一段话，例如“大家好，我们正在测试普通话实时字幕”。当前版本不验证方言或其他语言。
 2. 观察临时字幕区域是否持续更新 partial。
 3. 停顿 1 到 3 秒，观察最终字幕区域是否出现 final。
 4. 停止转写，打开历史记录，确认本次开始到停止的整段文本只生成一条历史。

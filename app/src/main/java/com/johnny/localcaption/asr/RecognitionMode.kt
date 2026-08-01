@@ -8,18 +8,18 @@ enum class RecognitionMode(
     val numThreads: Int,
 ) {
     Quick(
-        title = "快速模式",
-        description = "出字更快，适合日常对话",
-        modelName = "Zipformer Small CTC 25MB",
-        modelDir = "sherpa-onnx-streaming-zipformer-small-ctc-zh-int8-2025-04-01",
+        title = "短停顿模式",
+        description = "较短停顿后分段，适合节奏较快的对话",
+        modelName = "中文普通话 Zipformer 14M（INT8）",
+        modelDir = "sherpa-onnx-streaming-zipformer-zh-14M-2023-02-23",
         numThreads = 4,
     ),
     Accurate(
-        title = "精准模式",
-        description = "识别更稳，适合重要内容",
-        modelName = "Zipformer CTC 155MB",
-        modelDir = "sherpa-onnx-streaming-zipformer-ctc-zh-int8-2025-06-30",
-        numThreads = 3,
+        title = "长停顿模式",
+        description = "等待更长停顿后分段，减少短暂停顿造成的断句",
+        modelName = "中文普通话 Zipformer 14M（INT8）",
+        modelDir = "sherpa-onnx-streaming-zipformer-zh-14M-2023-02-23",
+        numThreads = 4,
     );
 
     companion object {
