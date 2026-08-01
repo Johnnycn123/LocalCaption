@@ -28,7 +28,7 @@ fun RecordingControls(
             .heightIn(min = 60.dp)
             .semantics {
                 contentDescription = label
-                stateDescription = if (isRunning) "当前正在实时转写" else "当前未开始"
+                stateDescription = if (isRunning) "正在将普通话语音转为字幕" else "普通话识别尚未开始"
             },
     ) {
         Text(label, fontSize = 20.sp, fontWeight = FontWeight.Bold)

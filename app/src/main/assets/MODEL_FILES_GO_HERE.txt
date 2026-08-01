@@ -1,13 +1,21 @@
-Place the default high-accuracy model files here:
+请把中文普通话流式模型放在以下目录：
 
-app/src/main/assets/sherpa-onnx-streaming-zipformer-ctc-zh-int8-2025-06-30/
-  model.int8.onnx
+app/src/main/assets/sherpa-onnx-streaming-zipformer-zh-14M-2023-02-23/
+  encoder-epoch-99-avg-1.int8.onnx
+  decoder-epoch-99-avg-1.int8.onnx
+  joiner-epoch-99-avg-1.int8.onnx
   tokens.txt
 
-app/src/main/assets/sherpa-onnx-streaming-zipformer-small-ctc-zh-int8-2025-04-01/
-  model.int8.onnx
-  tokens.txt
+模型来源：
+https://huggingface.co/csukuangfj/sherpa-onnx-streaming-zipformer-zh-14M-2023-02-23
+许可证：Apache-2.0
+固定版本：204ad334e2e683fd295359930cc16fc0432a23ac
 
-Native runtime files are packaged by the official static-link AAR. Put it under:
+原生运行库请放在：
 
 app/libs/sherpa-onnx-static-link-onnxruntime-1.13.4.aar
+
+建议直接运行 tools/setup-runtime-assets.ps1；脚本会下载固定版本并校验全部 SHA-256。
+
+English: Place the pinned Apache-2.0 Mandarin model files and the official
+sherpa-onnx AAR at the paths above, or run tools/setup-runtime-assets.ps1.

@@ -7,7 +7,7 @@ import com.k2fsa.sherpa.onnx.EndpointRule
 import com.k2fsa.sherpa.onnx.FeatureConfig
 import com.k2fsa.sherpa.onnx.OnlineModelConfig
 import com.k2fsa.sherpa.onnx.OnlineRecognizerConfig
-import com.k2fsa.sherpa.onnx.OnlineZipformer2CtcModelConfig
+import com.k2fsa.sherpa.onnx.OnlineTransducerModelConfig
 
 class ModelManager(
     private val assetManager: AssetManager,
@@ -33,8 +33,10 @@ class ModelManager(
                 dither = 0.0f,
             ),
             modelConfig = OnlineModelConfig(
-                zipformer2Ctc = OnlineZipformer2CtcModelConfig(
-                    model = "${mode.modelDir}/model.int8.onnx",
+                transducer = OnlineTransducerModelConfig(
+                    encoder = "${mode.modelDir}/encoder-epoch-99-avg-1.int8.onnx",
+                    decoder = "${mode.modelDir}/decoder-epoch-99-avg-1.int8.onnx",
+                    joiner = "${mode.modelDir}/joiner-epoch-99-avg-1.int8.onnx",
                 ),
                 tokens = "${mode.modelDir}/tokens.txt",
                 numThreads = mode.numThreads,
@@ -54,7 +56,9 @@ class ModelManager(
 
     companion object {
         fun requiredAssets(mode: RecognitionMode) = listOf(
-            "${mode.modelDir}/model.int8.onnx",
+            "${mode.modelDir}/encoder-epoch-99-avg-1.int8.onnx",
+            "${mode.modelDir}/decoder-epoch-99-avg-1.int8.onnx",
+            "${mode.modelDir}/joiner-epoch-99-avg-1.int8.onnx",
             "${mode.modelDir}/tokens.txt",
         )
     }

@@ -32,7 +32,7 @@ fun StatusBanner(
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .semantics { contentDescription = "实时字幕，当前状态：$statusText" },
+            .semantics { contentDescription = "普通话实时字幕，当前状态：$statusText" },
         color = MaterialTheme.colorScheme.surfaceVariant,
         shape = MaterialTheme.shapes.large,
     ) {
@@ -40,7 +40,7 @@ fun StatusBanner(
             modifier = Modifier.padding(16.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Text("实时字幕", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text("普通话实时字幕", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Text(statusText, style = MaterialTheme.typography.bodyMedium)
         }
     }
