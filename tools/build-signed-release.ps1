@@ -1,13 +1,14 @@
 param(
-    [switch]$ConfirmModelDistributionRights,
+    [Alias("ConfirmModelDistributionRights")]
+    [switch]$PublicRelease,
     [switch]$PrivateValidationOnly
 )
 
 $ErrorActionPreference = "Stop"
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 
-if ($ConfirmModelDistributionRights -eq $PrivateValidationOnly) {
-    throw "Choose exactly one mode: -ConfirmModelDistributionRights or -PrivateValidationOnly."
+if ($PublicRelease -eq $PrivateValidationOnly) {
+    throw "Choose exactly one mode: -PublicRelease or -PrivateValidationOnly."
 }
 
 $root = Split-Path -Parent $PSScriptRoot
@@ -109,7 +110,7 @@ if ($LASTEXITCODE -ne 0) {
 }
 Write-Host "AAB JAR signature verified."
 
-$outputDir = if ($ConfirmModelDistributionRights) {
+$outputDir = if ($PublicRelease) {
     Join-Path $root "dist/release"
 } else {
     Join-Path $root "artifacts/private-release-validation"
@@ -123,12 +124,14 @@ Copy-Item -LiteralPath $apk -Destination $outputApk
 Copy-Item -LiteralPath $bundle -Destination $outputBundle
 Copy-Item -LiteralPath (Join-Path $root "THIRD_PARTY_NOTICES.md") -Destination $outputDir
 Copy-Item -LiteralPath (Join-Path $root "docs/license-review.md") -Destination $outputDir
+Copy-Item -LiteralPath (Join-Path $root "LICENSES/Apache-2.0.txt") -Destination $outputDir
+Copy-Item -LiteralPath (Join-Path $root "LICENSES/MIT.txt") -Destination $outputDir
 
 $hashes = Get-FileHash -Algorithm SHA256 -LiteralPath $outputApk, $outputBundle
 $hashLines = $hashes | ForEach-Object { "$($_.Hash.ToLowerInvariant())  $(Split-Path -Leaf $_.Path)" }
 $hashLines | Set-Content -LiteralPath (Join-Path $outputDir "SHA256SUMS.txt") -Encoding UTF8
 
 Write-Host "Signed release verified."
-Write-Host "Mode: $(if ($PrivateValidationOnly) { 'private validation only — do not distribute' } else { 'distribution rights confirmed' })"
+Write-Host "Mode: $(if ($PrivateValidationOnly) { 'private validation only' } else { 'public Apache-2.0 model release' })"
 Write-Host "Output: $outputDir"
 $hashLines | ForEach-Object { Write-Host $_ }

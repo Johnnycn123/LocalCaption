@@ -24,7 +24,14 @@ data class OnlineZipformer2CtcModelConfig(
     var model: String = "",
 )
 
+data class OnlineTransducerModelConfig(
+    var encoder: String = "",
+    var decoder: String = "",
+    var joiner: String = "",
+)
+
 data class OnlineModelConfig(
+    var transducer: OnlineTransducerModelConfig = OnlineTransducerModelConfig(),
     var zipformer2Ctc: OnlineZipformer2CtcModelConfig = OnlineZipformer2CtcModelConfig(),
     var tokens: String = "",
     var numThreads: Int = 2,
@@ -47,8 +54,8 @@ data class OnlineRecognizerResult(
 )
 
 class OnlineStream {
-    fun acceptWaveform(samples: FloatArray, sampleRate: Int) = missingRuntime()
-    fun inputFinished() = missingRuntime()
+    fun acceptWaveform(samples: FloatArray, sampleRate: Int): Unit = missingRuntime()
+    fun inputFinished(): Unit = missingRuntime()
     fun release() = Unit
 }
 

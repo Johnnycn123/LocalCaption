@@ -1,10 +1,12 @@
-# Signed release pipeline / 签名发布流程
+# 中文普通话实时字幕签名发布流程
 
-## 结论
+## 发布结论
 
-项目同时提供本地和 GitHub Actions 两条签名构建路径。两条路径都执行单元测试、Release Lint、APK/AAB 构建、签名验证和 SHA-256 清单生成。
+LocalCaption 面向听障人士提供离线中文普通话识别与实时字幕。项目使用单一 Apache-2.0 中文普通话 Zipformer 14M（INT8）模型，本地和 GitHub Actions 两条路径都可生成可公开分发的签名 APK/AAB。
 
-模型仓库目前没有给出足以确认再分发权利的许可证，因此发布流程默认关闭。只有在权利人或模型卡明确授权后，才能使用 `-ConfirmModelDistributionRights` 或勾选 GitHub Actions 中的同名确认项。
+本次发布目标为 `v0.5.0-beta.1` 预发行版，至少提供一个可直接安装的 `arm64-v8a` 签名 APK。AAB 可一并附带，供应用商店或后续分发流程使用。新模型尚未完成真机验证，因此不得把该版本标为稳定版。两条构建路径都会执行运行资产 SHA-256 校验、单元测试、Release Lint、APK/AAB 构建、签名验证和发行文件校验和生成。
+
+模型仓库已经明确标注 Apache-2.0，因此不再设置“另行取得模型权利”的人工确认项。发行者仍必须随包保留模型归属、许可证与 `THIRD_PARTY_NOTICES.md`。
 
 ## 创建上传密钥
 
@@ -21,27 +23,34 @@ keytool -genkeypair `
 
 `.secrets/`、`*.jks` 和 `*.keystore` 已被 Git 忽略。不要把私钥或密码提交到仓库。
 
-## 本地验证
+## 本地构建与验证
+
+先准备并校验 sherpa-onnx AAR 与 14M 中文普通话模型，再设置签名变量：
 
 ```powershell
+powershell -ExecutionPolicy Bypass -File .\tools\setup-runtime-assets.ps1
+
 $env:LOCALCAPTION_STORE_FILE = ".secrets/localcaption-upload.jks"
 $env:LOCALCAPTION_STORE_PASSWORD = "<store password>"
 $env:LOCALCAPTION_KEY_ALIAS = "localcaption-upload"
 $env:LOCALCAPTION_KEY_PASSWORD = "<key password>"
+```
 
-# 仅验证构建与签名，不产生可分发结论
+仅验证构建、签名和校验链路，不生成公开发行目录：
+
+```powershell
 powershell -ExecutionPolicy Bypass -File .\tools\build-signed-release.ps1 `
   -PrivateValidationOnly
 ```
 
-许可证权利确认后，才可生成待分发目录：
+生成可公开发布的发行目录：
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\tools\build-signed-release.ps1 `
-  -ConfirmModelDistributionRights
+  -PublicRelease
 ```
 
-输出包含：
+公开发行输出包括：
 
 ```text
 dist/release/
@@ -49,10 +58,14 @@ dist/release/
 ├─ LocalCaption-release.aab
 ├─ SHA256SUMS.txt
 ├─ THIRD_PARTY_NOTICES.md
-└─ license-review.md
+├─ license-review.md
+├─ Apache-2.0.txt
+└─ MIT.txt
 ```
 
-## GitHub Actions secrets
+其中 APK 是 GitHub Release 必须提供的直接安装文件；AAB 是可选的附加发行格式。`SHA256SUMS.txt` 用于核对下载文件，许可证审查和第三方声明必须与二进制一起保留。
+
+## GitHub Actions 签名密钥
 
 在仓库 `Settings → Secrets and variables → Actions` 中配置：
 
@@ -71,8 +84,15 @@ Windows 可用以下命令生成 Base64：
 ) | Set-Clipboard
 ```
 
-随后从 Actions 页面手动运行 **Signed Android release**。工作流不会在普通 push 或 pull request 中接触签名密钥。
+随后从 Actions 页面手动运行 **中文普通话 Android 签名发布**：
+
+1. 填写唯一的 Release 标签；本次使用 `v0.5.0-beta.1`。
+2. 保持“发布为 GitHub Release”为启用状态。
+3. 工作流下载并校验 AAR 与 14M 模型，构建和验证签名产物。
+4. 工作流上传短期 Actions artifact，并创建包含签名 APK、AAB、SHA-256 清单和许可证文件的 GitHub 预发行版。
+
+工作流不会在普通 push 或 pull request 中接触签名密钥。公开 Release 不依赖任何实机步骤；当前无法进行的新实机验证不阻塞发行，但既有单机 POC 的限制必须继续如实披露。
 
 ## English summary
 
-The repository supports local and GitHub-hosted signed release builds. Both paths run unit tests and Release Lint, build APK/AAB outputs, verify both signatures, and generate SHA-256 checksums. Distribution remains intentionally gated until redistribution rights for both ASR models are documented.
+LocalCaption provides reproducible local and GitHub-hosted signed builds for its offline Mandarin live-caption app. The release uses one Apache-2.0 Mandarin Zipformer 14M model, so no separate model-rights confirmation is required. Every public GitHub Release must include a signed APK; an AAB may also be attached. Tests, Release Lint, runtime checksums, signature verification, and third-party notices remain mandatory.

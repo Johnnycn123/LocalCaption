@@ -14,4 +14,11 @@ class RecognitionModeTest {
         assertEquals(RecognitionMode.Quick, RecognitionMode.fromName(null))
         assertEquals(RecognitionMode.Quick, RecognitionMode.fromName("unknown"))
     }
+
+    @Test
+    fun `modes share the same Mandarin model and runtime settings`() {
+        assertEquals(RecognitionMode.Quick.modelDir, RecognitionMode.Accurate.modelDir)
+        assertEquals(RecognitionMode.Quick.modelName, RecognitionMode.Accurate.modelName)
+        assertEquals(RecognitionMode.Quick.numThreads, RecognitionMode.Accurate.numThreads)
+    }
 }

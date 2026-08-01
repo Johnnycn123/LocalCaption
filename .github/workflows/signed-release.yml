@@ -1,50 +1,45 @@
-name: Signed Android release
+name: 中文普通话 Android 签名发布
 
 on:
   workflow_dispatch:
     inputs:
-      confirm_model_distribution_rights:
-        description: "I have separately cleared redistribution rights for both ASR models"
-        required: true
-        type: boolean
-        default: false
       publish_github_release:
-        description: "Publish the signed APK/AAB as a GitHub Release"
+        description: "将已签名的 APK/AAB 发布为 GitHub Release"
         required: true
         type: boolean
-        default: false
+        default: true
       release_tag:
-        description: "Release tag, for example v0.4.1"
+        description: "Release 标签，例如 v0.5.0-beta.1"
         required: true
         type: string
-        default: "v0.4.1"
+        default: "v0.5.0-beta.1"
 
 permissions:
   contents: write
 
 jobs:
   signed-release:
-    if: inputs.confirm_model_distribution_rights
+    name: 构建并验证中文普通话实时字幕发行包
     runs-on: windows-latest
     timeout-minutes: 60
 
     steps:
-      - name: Check out repository
+      - name: 检出仓库
         uses: actions/checkout@v6
 
-      - name: Set up Java 17
+      - name: 配置 Java 17
         uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
 
-      - name: Validate Gradle Wrapper
+      - name: 验证 Gradle Wrapper
         uses: gradle/actions/wrapper-validation@v6
 
-      - name: Set up Gradle
+      - name: 配置 Gradle
         uses: gradle/actions/setup-gradle@v6
 
-      - name: Require signing secrets
+      - name: 检查签名密钥配置
         shell: pwsh
         env:
           RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
@@ -60,11 +55,11 @@ jobs:
           )
           foreach ($name in $names) {
             if ([string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable($name))) {
-              throw "Missing required GitHub Actions secret: $name"
+              throw "缺少必需的 GitHub Actions Secret：$name"
             }
           }
 
-      - name: Restore signing keystore
+      - name: 恢复签名密钥库
         shell: pwsh
         env:
           RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
@@ -72,20 +67,20 @@ jobs:
           $bytes = [Convert]::FromBase64String($env:RELEASE_KEYSTORE_BASE64)
           [IO.File]::WriteAllBytes("$env:RUNNER_TEMP\localcaption-release.jks", $bytes)
 
-      - name: Download and verify runtime assets
+      - name: 下载并校验运行时资源
         shell: pwsh
         run: .\tools\setup-runtime-assets.ps1
 
-      - name: Build and verify signed APK/AAB
+      - name: 构建并验证已签名 APK/AAB
         shell: pwsh
         env:
           LOCALCAPTION_STORE_FILE: ${{ runner.temp }}\localcaption-release.jks
           LOCALCAPTION_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
           LOCALCAPTION_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
           LOCALCAPTION_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
-        run: .\tools\build-signed-release.ps1 -ConfirmModelDistributionRights
+        run: .\tools\build-signed-release.ps1 -PublicRelease
 
-      - name: Upload signed release artifact
+      - name: 上传已签名发行产物
         uses: actions/upload-artifact@v6
         with:
           name: LocalCaption-${{ inputs.release_tag }}
@@ -93,15 +88,23 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Publish GitHub Release
+      - name: 发布 GitHub Release
         if: inputs.publish_github_release
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ inputs.release_tag }}
         run: |
-          gh release create $env:RELEASE_TAG .\dist\release\* `
+          gh release create $env:RELEASE_TAG `
+            .\dist\release\LocalCaption-release.apk `
+            .\dist\release\LocalCaption-release.aab `
+            .\dist\release\SHA256SUMS.txt `
+            .\dist\release\THIRD_PARTY_NOTICES.md `
+            .\dist\release\license-review.md `
+            .\dist\release\Apache-2.0.txt `
+            .\dist\release\MIT.txt `
             --repo $env:GITHUB_REPOSITORY `
             --target $env:GITHUB_SHA `
-            --title "LocalCaption $env:RELEASE_TAG" `
-            --generate-notes
+            --title "LocalCaption 中文普通话实时字幕 $env:RELEASE_TAG" `
+            --prerelease `
+            --notes-file .\docs\releases\v0.5.0-beta.1.md

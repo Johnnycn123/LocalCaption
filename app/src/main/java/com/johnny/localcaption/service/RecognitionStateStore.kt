@@ -25,7 +25,7 @@ object RecognitionStateStore {
             modeTitle = mode.title,
             modelName = mode.modelName,
         )
-        announce("${mode.title}，正在监听麦克风")
+        announce("${mode.title}，正在聆听普通话语音")
     }
 
     fun updatePartial(text: String) {
@@ -49,7 +49,7 @@ object RecognitionStateStore {
                 latestSegmentEndedAtMillis = endedAtMillis,
             )
         }
-        announce("已生成一段最终转写")
+        announce("已生成一段普通话字幕")
     }
 
     fun stop() {
@@ -60,7 +60,7 @@ object RecognitionStateStore {
                 isRunning = false,
             )
         }
-        announce("已停止实时字幕")
+        announce("已停止普通话实时字幕")
     }
 
     fun error(message: String) {

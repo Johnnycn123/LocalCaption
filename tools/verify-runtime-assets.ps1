@@ -2,14 +2,13 @@ $ErrorActionPreference = "Stop"
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 
 $root = Split-Path -Parent $PSScriptRoot
-$modelName = "sherpa-onnx-streaming-zipformer-ctc-zh-int8-2025-06-30"
-$quickModelName = "sherpa-onnx-streaming-zipformer-small-ctc-zh-int8-2025-04-01"
+$modelName = "sherpa-onnx-streaming-zipformer-zh-14M-2023-02-23"
 $expectedHashes = [ordered]@{
     "app/libs/sherpa-onnx-static-link-onnxruntime-1.13.4.aar" = "DC5AC19A28DEE3BFFC5E5A5D50CB6AFA977703FC4A7EE535A308506990FDD295"
-    "app/src/main/assets/$modelName/model.int8.onnx" = "24FFDC19BA9AAED5A6A9BEAEDE1E087745217D82425CF4041BCA0C696661801E"
-    "app/src/main/assets/$modelName/tokens.txt" = "6193C7EA1C96D0D9A1E9652789B40D13A8A913B434A5451E93158F5A09FD6652"
-    "app/src/main/assets/$quickModelName/model.int8.onnx" = "68C9C943840F7D9CF3E8A4970BA50F404FEB5277F611FA82B7E72267786FA84A"
-    "app/src/main/assets/$quickModelName/tokens.txt" = "6FED8C6C248516F38E7FAA19404B57413E8CE259F1CBC1FA4AEBC86EAC32FDFD"
+    "app/src/main/assets/$modelName/encoder-epoch-99-avg-1.int8.onnx" = "1C556EA57CEC304E55EC4B72E52C1CC098BB01476ED7D90F3DE939FE126487B1"
+    "app/src/main/assets/$modelName/decoder-epoch-99-avg-1.int8.onnx" = "22F123BB8CBA9B38974B3DF18A3F45E7081F4985EBB2E075D9F21F618C468BBF"
+    "app/src/main/assets/$modelName/joiner-epoch-99-avg-1.int8.onnx" = "A7CF9D82757BDCF786059454495A9CA95E4BD7347F72473FC08D794475C36169"
+    "app/src/main/assets/$modelName/tokens.txt" = "8B294DB9045D6E5F94647F4C1EEC1AF4DA143A75053C399611444B378FF966AC"
 }
 
 $missing = @()
@@ -32,4 +31,15 @@ if ($missing.Count -gt 0) {
     throw "Runtime assets are incomplete. Run tools/setup-runtime-assets.ps1 or copy the files manually."
 }
 
-Write-Host "Runtime assets are complete and checksum-verified."
+$legacyModelNames = @(
+    "sherpa-onnx-streaming-zipformer-ctc-zh-int8-2025-06-30",
+    "sherpa-onnx-streaming-zipformer-small-ctc-zh-int8-2025-04-01"
+)
+foreach ($legacyModelName in $legacyModelNames) {
+    $legacyModelPath = Join-Path $root "app/src/main/assets/$legacyModelName"
+    if (Test-Path $legacyModelPath) {
+        throw "Legacy model must not be packaged in a public release: $legacyModelPath"
+    }
+}
+
+Write-Host "Runtime assets are complete, Apache-2.0-compatible, and checksum-verified."

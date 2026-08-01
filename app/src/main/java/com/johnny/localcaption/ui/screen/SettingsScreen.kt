@@ -56,7 +56,7 @@ fun SettingsScreen(
             SettingsSection(title = "识别模式") {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        if (recognitionRunning) "实时字幕运行中，停止后可切换模式。" else "选择速度或准确率优先。",
+                        if (recognitionRunning) "实时字幕运行中，停止后可切换模式。" else "选择普通话字幕的停顿分段方式。",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -75,7 +75,7 @@ fun SettingsScreen(
         item {
             SettingsSection(title = "隐私") {
                 Text(
-                    "全部离线处理，不保存音频。",
+                    "中文普通话在设备上离线识别，不上传或保存音频。",
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

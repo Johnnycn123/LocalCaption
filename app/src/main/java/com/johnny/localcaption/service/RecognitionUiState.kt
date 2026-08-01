@@ -16,6 +16,6 @@ data class RecognitionUiState(
     val isRunning: Boolean = false,
     val startedAtMillis: Long? = null,
     val latestSegmentEndedAtMillis: Long? = null,
-    val modeTitle: String = "快速模式",
-    val modelName: String = "Zipformer Small CTC 25MB",
+    val modeTitle: String = "短停顿模式",
+    val modelName: String = "中文普通话 Zipformer 14M（INT8）",
 )
