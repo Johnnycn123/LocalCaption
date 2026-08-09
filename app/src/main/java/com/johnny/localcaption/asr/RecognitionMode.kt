@@ -1,24 +1,37 @@
 package com.johnny.localcaption.asr
 
+import androidx.annotation.StringRes
+import com.johnny.localcaption.R
+
+const val MANDARIN_MODEL_DIR = "sherpa-onnx-streaming-zipformer-zh-14M-2023-02-23"
+const val ENGLISH_MODEL_DIR = "sherpa-onnx-streaming-zipformer-en-20M-2023-02-17"
+
 enum class RecognitionMode(
-    val title: String,
-    val description: String,
-    val modelName: String,
+    @StringRes val titleRes: Int,
+    @StringRes val descriptionRes: Int,
+    @StringRes val modelNameRes: Int,
     val modelDir: String,
     val numThreads: Int,
 ) {
     Quick(
-        title = "短停顿模式",
-        description = "较短停顿后分段，适合节奏较快的对话",
-        modelName = "中文普通话 Zipformer 14M（INT8）",
-        modelDir = "sherpa-onnx-streaming-zipformer-zh-14M-2023-02-23",
+        titleRes = R.string.mode_short_pause,
+        descriptionRes = R.string.mode_short_pause_description,
+        modelNameRes = R.string.model_name,
+        modelDir = MANDARIN_MODEL_DIR,
         numThreads = 4,
     ),
     Accurate(
-        title = "长停顿模式",
-        description = "等待更长停顿后分段，减少短暂停顿造成的断句",
-        modelName = "中文普通话 Zipformer 14M（INT8）",
-        modelDir = "sherpa-onnx-streaming-zipformer-zh-14M-2023-02-23",
+        titleRes = R.string.mode_long_pause,
+        descriptionRes = R.string.mode_long_pause_description,
+        modelNameRes = R.string.model_name,
+        modelDir = MANDARIN_MODEL_DIR,
+        numThreads = 4,
+    ),
+    English(
+        titleRes = R.string.mode_english,
+        descriptionRes = R.string.mode_english_description,
+        modelNameRes = R.string.model_name_english,
+        modelDir = ENGLISH_MODEL_DIR,
         numThreads = 4,
     );
 

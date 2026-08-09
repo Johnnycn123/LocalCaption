@@ -1,11 +1,9 @@
 package com.johnny.localcaption.service
 
+import com.johnny.localcaption.asr.RecognitionError
 import com.johnny.localcaption.asr.RecognitionMode
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
@@ -13,28 +11,21 @@ object RecognitionStateStore {
     private val mutableState = MutableStateFlow(RecognitionUiState())
     val state: StateFlow<RecognitionUiState> = mutableState.asStateFlow()
 
-    private val mutableAnnouncements = MutableSharedFlow<String>(extraBufferCapacity = 8)
-    val announcements: SharedFlow<String> = mutableAnnouncements.asSharedFlow()
-
-    fun startListening(mode: RecognitionMode) {
-        val now = System.currentTimeMillis()
+    fun startListening(mode: RecognitionMode, startedAtMillis: Long) {
         mutableState.value = RecognitionUiState(
             status = RecognitionStatus.Listening,
             isRunning = true,
-            startedAtMillis = now,
-            modeTitle = mode.title,
-            modelName = mode.modelName,
+            startedAtMillis = startedAtMillis,
+            mode = mode,
         )
-        announce("${mode.title}，正在聆听普通话语音")
     }
 
     fun updatePartial(text: String) {
         mutableState.update {
-            if (it.partialText == text && it.status == RecognitionStatus.Recognizing) return@update it
+            if (it.partialText == text || it.status == RecognitionStatus.Stopping) return@update it
             it.copy(
-                status = RecognitionStatus.Recognizing,
+                status = if (text.isBlank()) RecognitionStatus.Listening else RecognitionStatus.Recognizing,
                 partialText = text,
-                latestError = null,
             )
         }
     }
@@ -43,38 +34,29 @@ object RecognitionStateStore {
         mutableState.update {
             val spacer = if (it.finalText.isBlank()) "" else "\n"
             it.copy(
-                status = RecognitionStatus.Listening,
+                status = if (it.status == RecognitionStatus.Stopping) it.status else RecognitionStatus.Listening,
                 partialText = "",
                 finalText = it.finalText + spacer + text,
                 latestSegmentEndedAtMillis = endedAtMillis,
             )
         }
-        announce("已生成一段普通话字幕")
     }
 
-    fun stop() {
+    fun stopping() {
+        mutableState.update { it.copy(status = RecognitionStatus.Stopping) }
+    }
+
+    /** Ends the session; a non-null [error] is kept on screen until the next start. */
+    fun finish(error: RecognitionError? = null) {
         mutableState.update {
             it.copy(
-                status = RecognitionStatus.Idle,
+                status = if (error != null) RecognitionStatus.Error else RecognitionStatus.Idle,
+                error = error ?: it.error,
                 partialText = "",
                 isRunning = false,
             )
         }
-        announce("已停止普通话实时字幕")
     }
 
-    fun error(message: String) {
-        mutableState.update {
-            it.copy(
-                status = RecognitionStatus.Error,
-                latestError = message,
-                isRunning = false,
-            )
-        }
-        announce(message)
-    }
-
-    private fun announce(message: String) {
-        mutableAnnouncements.tryEmit(message)
-    }
+    fun fail(error: RecognitionError) = finish(error)
 }

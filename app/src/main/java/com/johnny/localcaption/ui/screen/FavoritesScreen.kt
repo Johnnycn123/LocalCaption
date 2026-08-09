@@ -8,6 +8,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import com.johnny.localcaption.R
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -27,13 +29,13 @@ fun FavoritesScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(
-            "收藏",
+            stringResource(R.string.favorites),
             style = MaterialTheme.typography.headlineSmall,
             modifier = Modifier.semantics { heading() },
         )
         TranscriptList(
             transcripts = transcripts,
-            emptyText = "暂无收藏记录",
+            emptyText = stringResource(R.string.no_favorites),
             onFavorite = onFavorite,
             onDelete = onDelete,
         )

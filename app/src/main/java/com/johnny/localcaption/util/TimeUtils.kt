@@ -1,19 +1,18 @@
 package com.johnny.localcaption.util
 
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 
 object TimeUtils {
-    private val clockFormat = SimpleDateFormat("HH:mm:ss", Locale.CHINA)
-    private val dateTimeFormat = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.CHINA)
+    private val dateTimeFormat = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
 
-    fun clock(millis: Long?): String = millis?.let { clockFormat.format(Date(it)) } ?: "--:--:--"
+    fun dateTime(millis: Long, zone: ZoneId = ZoneId.systemDefault()): String =
+        dateTimeFormat.format(Instant.ofEpochMilli(millis).atZone(zone))
 
-    fun dateTime(millis: Long): String = dateTimeFormat.format(Date(millis))
-
-    fun durationSeconds(startMillis: Long?, endMillis: Long?): String {
-        if (startMillis == null || endMillis == null || endMillis < startMillis) return "0.0 秒"
-        return String.format(Locale.CHINA, "%.1f 秒", (endMillis - startMillis) / 1000.0)
+    /** Elapsed seconds, or 0.0 for incomplete or reversed ranges. */
+    fun durationSeconds(startMillis: Long?, endMillis: Long?): Double {
+        if (startMillis == null || endMillis == null || endMillis < startMillis) return 0.0
+        return (endMillis - startMillis) / 1000.0
     }
 }

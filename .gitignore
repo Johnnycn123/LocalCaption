@@ -5,7 +5,6 @@
 local.properties
 build/
 app/build/
-app/schemas/
 .runtime-cache/
 .toolchain/
 dist/

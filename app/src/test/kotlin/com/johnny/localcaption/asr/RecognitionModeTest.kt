@@ -1,12 +1,14 @@
 package com.johnny.localcaption.asr
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Test
 
 class RecognitionModeTest {
     @Test
     fun `restores a persisted mode`() {
         assertEquals(RecognitionMode.Accurate, RecognitionMode.fromName("Accurate"))
+        assertEquals(RecognitionMode.English, RecognitionMode.fromName("English"))
     }
 
     @Test
@@ -16,9 +18,8 @@ class RecognitionModeTest {
     }
 
     @Test
-    fun `modes share the same Mandarin model and runtime settings`() {
+    fun `mandarin pause modes share one model and english uses its own`() {
         assertEquals(RecognitionMode.Quick.modelDir, RecognitionMode.Accurate.modelDir)
-        assertEquals(RecognitionMode.Quick.modelName, RecognitionMode.Accurate.modelName)
-        assertEquals(RecognitionMode.Quick.numThreads, RecognitionMode.Accurate.numThreads)
+        assertNotEquals(RecognitionMode.Quick.modelDir, RecognitionMode.English.modelDir)
     }
 }

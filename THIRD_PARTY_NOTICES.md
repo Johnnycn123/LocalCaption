@@ -16,6 +16,14 @@ LocalCaption 是面向听障人士的离线中文普通话识别与实时字幕�
 
 Apache-2.0 允许复制与再分发，但发行者仍须向接收者提供许可证、保留来源与归属，并标示自己对上游文件所做的修改。本项目不使用模型作者或贡献者的名称为 LocalCaption 背书，也不对识别准确率作出承诺。
 
+## English Zipformer 20M model / 英文 Zipformer 20M 模型
+
+- Project / 项目：`csukuangfj/sherpa-onnx-streaming-zipformer-en-20M-2023-02-17`
+- Use / 用途：experimental on-device English recognition / 实验性本机英文识别
+- License / 许可证：Apache License 2.0 (model repository metadata: `apache-2.0`)
+- Source / 来源：https://huggingface.co/csukuangfj/sherpa-onnx-streaming-zipformer-en-20M-2023-02-17 (revision `d42f2d9f7ca24806fb667456a18a9f1b60f70d16`)
+- License text / 许可证全文：[`LICENSES/Apache-2.0.txt`](LICENSES/Apache-2.0.txt)
+
 ## sherpa-onnx
 
 - 版权所有：sherpa-onnx contributors
@@ -62,4 +70,4 @@ AAB 可作为附加产物提供。关于版本、校验和与审查边界，见 
 
 ## English summary
 
-LocalCaption redistributes the Apache-2.0-licensed `csukuangfj/sherpa-onnx-streaming-zipformer-zh-14M-2023-02-23` model for offline Mandarin speech recognition. Both pause-segmentation modes use this one model. Public releases must preserve the model source and attribution and accompany the signed APK with the applicable license texts, third-party notices, and SHA-256 checksums. The previous unlicensed 2025 CTC models are not part of the current release.
+LocalCaption redistributes the Apache-2.0-licensed `csukuangfj/sherpa-onnx-streaming-zipformer-zh-14M-2023-02-23` model (plus the Apache-2.0 English `sherpa-onnx-streaming-zipformer-en-20M-2023-02-17` model for the experimental English mode) for offline Mandarin speech recognition. Both pause-segmentation modes use this one model. Public releases must preserve the model source and attribution and accompany the signed APK with the applicable license texts, third-party notices, and SHA-256 checksums. The previous unlicensed 2025 CTC models are not part of the current release.

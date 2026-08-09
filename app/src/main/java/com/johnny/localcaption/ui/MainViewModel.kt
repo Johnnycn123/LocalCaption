@@ -3,10 +3,12 @@ package com.johnny.localcaption.ui
 import android.app.Application
 import android.content.Context
 import android.content.Intent
-import android.os.Build
+import androidx.annotation.StringRes
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.johnny.localcaption.LocalCaptionApp
+import com.johnny.localcaption.R
+import com.johnny.localcaption.asr.RecognitionError
 import com.johnny.localcaption.asr.RecognitionMode
 import com.johnny.localcaption.data.TranscriptEntity
 import com.johnny.localcaption.service.RecognitionStateStore
@@ -18,13 +20,13 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 enum class CaptionFontScale(
-    val label: String,
+    @StringRes val labelRes: Int,
     val bodySp: Float,
     val lineHeightMultiplier: Float,
 ) {
-    Standard("标准", 28f, 1.35f),
-    Large("大", 36f, 1.35f),
-    ExtraLarge("超大", 44f, 1.3f);
+    Standard(R.string.font_standard, 28f, 1.35f),
+    Large(R.string.font_large, 36f, 1.35f),
+    ExtraLarge(R.string.font_extra_large, 44f, 1.3f);
 
     companion object {
         fun fromStoredName(name: String?): CaptionFontScale {
@@ -54,11 +56,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val intent = Intent(context, RecognizerService::class.java)
             .setAction(RecognizerService.ACTION_START)
             .putExtra(RecognizerService.EXTRA_MODE, selectedMode.value.name)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            context.startForegroundService(intent)
-        } else {
-            context.startService(intent)
-        }
+        context.startForegroundService(intent)
     }
 
     fun stopRecognition() {
@@ -93,7 +91,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun reportPermissionDenied() {
-        RecognitionStateStore.error("麦克风权限被拒绝，请前往系统设置开启麦克风权限")
+        RecognitionStateStore.fail(RecognitionError.MicrophonePermissionDenied)
     }
 
     companion object {

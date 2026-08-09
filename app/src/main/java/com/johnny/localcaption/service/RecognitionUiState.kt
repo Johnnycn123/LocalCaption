@@ -1,5 +1,8 @@
 package com.johnny.localcaption.service
 
+import com.johnny.localcaption.asr.RecognitionError
+import com.johnny.localcaption.asr.RecognitionMode
+
 enum class RecognitionStatus {
     Idle,
     Listening,
@@ -12,10 +15,9 @@ data class RecognitionUiState(
     val status: RecognitionStatus = RecognitionStatus.Idle,
     val partialText: String = "",
     val finalText: String = "",
-    val latestError: String? = null,
+    val error: RecognitionError? = null,
     val isRunning: Boolean = false,
     val startedAtMillis: Long? = null,
     val latestSegmentEndedAtMillis: Long? = null,
-    val modeTitle: String = "短停顿模式",
-    val modelName: String = "中文普通话 Zipformer 14M（INT8）",
+    val mode: RecognitionMode = RecognitionMode.Quick,
 )

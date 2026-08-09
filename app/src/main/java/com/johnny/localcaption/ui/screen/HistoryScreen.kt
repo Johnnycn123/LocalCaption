@@ -18,6 +18,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import com.johnny.localcaption.R
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -34,6 +36,9 @@ fun HistoryScreen(
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     var favoritesOnly by rememberSaveable { mutableStateOf(false) }
+    val searchLabel = stringResource(R.string.search_transcripts)
+    val allCd = stringResource(R.string.filter_all_cd)
+    val favoritesCd = stringResource(R.string.filter_favorites_cd)
     val filtered = transcripts.filter { transcript ->
         val matchesFavorite = !favoritesOnly || transcript.isFavorite
         val matchesQuery = query.isBlank() || transcript.text.contains(query, ignoreCase = true)
@@ -47,7 +52,7 @@ fun HistoryScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(
-            "历史记录",
+            stringResource(R.string.history),
             style = MaterialTheme.typography.headlineSmall,
             modifier = Modifier.semantics { heading() },
         )
@@ -57,8 +62,8 @@ fun HistoryScreen(
             onValueChange = { query = it },
             modifier = Modifier
                 .fillMaxWidth()
-                .semantics { contentDescription = "搜索转写内容" },
-            label = { Text("搜索转写内容") },
+                .semantics { contentDescription = searchLabel },
+            label = { Text(searchLabel) },
             singleLine = true,
         )
 
@@ -66,24 +71,24 @@ fun HistoryScreen(
             FilterChip(
                 selected = !favoritesOnly,
                 onClick = { favoritesOnly = false },
-                label = { Text("全部") },
+                label = { Text(stringResource(R.string.filter_all)) },
                 modifier = Modifier.semantics {
-                    contentDescription = "显示全部历史记录"
+                    contentDescription = allCd
                 },
             )
             FilterChip(
                 selected = favoritesOnly,
                 onClick = { favoritesOnly = true },
-                label = { Text("已收藏") },
+                label = { Text(stringResource(R.string.filter_favorites)) },
                 modifier = Modifier.semantics {
-                    contentDescription = "只显示已收藏历史记录"
+                    contentDescription = favoritesCd
                 },
             )
         }
 
         TranscriptList(
             transcripts = filtered,
-            emptyText = if (transcripts.isEmpty()) "暂无转写记录" else "没有匹配的记录",
+            emptyText = stringResource(if (transcripts.isEmpty()) R.string.no_transcripts else R.string.no_matches),
             onFavorite = onFavorite,
             onDelete = onDelete,
         )

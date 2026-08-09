@@ -6,6 +6,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import com.johnny.localcaption.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -20,7 +22,8 @@ fun RecordingControls(
     onStop: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val label = if (isRunning) "停止实时字幕" else "开始实时字幕"
+    val label = stringResource(if (isRunning) R.string.stop_transcription else R.string.start_transcription)
+    val state = stringResource(if (isRunning) R.string.recording_state_running else R.string.recording_state_idle)
     Button(
         onClick = if (isRunning) onStop else onStart,
         modifier = modifier
@@ -28,7 +31,7 @@ fun RecordingControls(
             .heightIn(min = 60.dp)
             .semantics {
                 contentDescription = label
-                stateDescription = if (isRunning) "正在将普通话语音转为字幕" else "普通话识别尚未开始"
+                stateDescription = state
             },
     ) {
         Text(label, fontSize = 20.sp, fontWeight = FontWeight.Bold)

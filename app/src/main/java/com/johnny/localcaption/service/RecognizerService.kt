@@ -2,36 +2,39 @@ package com.johnny.localcaption.service
 
 import android.app.Service
 import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.os.Build
 import android.os.IBinder
+import androidx.core.app.ServiceCompat
 import com.johnny.localcaption.LocalCaptionApp
 import com.johnny.localcaption.R
 import com.johnny.localcaption.asr.EndpointController
 import com.johnny.localcaption.asr.FirstPassEngine
-import com.johnny.localcaption.asr.RecognitionMode
+import com.johnny.localcaption.asr.RecognitionError
 import com.johnny.localcaption.asr.RecognitionEvent
+import com.johnny.localcaption.asr.RecognitionMode
 import com.johnny.localcaption.asr.SecondPassCorrector
 import com.johnny.localcaption.asr.SherpaRecognizer
 import com.johnny.localcaption.audio.AudioRecorder
-import com.johnny.localcaption.util.DispatchersProvider
+import com.johnny.localcaption.util.PermissionUtils
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 
 class RecognizerService : Service() {
-    private val dispatchers = DispatchersProvider()
-    private val serviceScope = CoroutineScope(SupervisorJob() + dispatchers.default)
+    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private lateinit var notification: RecognizerNotification
+    private var recognitionJob: Job? = null
 
-    private var recognitionJob: kotlinx.coroutines.Job? = null
-    private var activeRecognizer: SherpaRecognizer? = null
-    private var isStopping = false
-    private var sessionStartedAtMillis: Long = 0L
-    private var sessionPersisted = false
-    private var latestPartialText: String = ""
-    private val sessionSegments = mutableListOf<String>()
+    @Volatile
+    private var stopRequested = false
 
     override fun onCreate() {
         super.onCreate()
@@ -41,124 +44,134 @@ class RecognizerService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
-            ACTION_STOP -> stopRecognition()
-            ACTION_START, null -> startRecognition(intent)
+            ACTION_START -> startRecognition(RecognitionMode.fromName(intent.getStringExtra(EXTRA_MODE)))
+            ACTION_STOP -> requestStop()
+            // A null intent is a system restart; never resume recording without the user.
+            else -> if (recognitionJob == null) stopSelf()
         }
-        return START_STICKY
+        return START_NOT_STICKY
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        requestStop()
+        super.onTaskRemoved(rootIntent)
+    }
+
     override fun onDestroy() {
-        stopRecognition()
         serviceScope.cancel()
         super.onDestroy()
     }
 
-    override fun onTaskRemoved(rootIntent: Intent?) {
-        stopRecognition()
-        super.onTaskRemoved(rootIntent)
-    }
-
-    private fun startRecognition(intent: Intent?) {
+    private fun startRecognition(mode: RecognitionMode) {
         if (recognitionJob?.isActive == true) return
-
-        val mode = RecognitionMode.fromName(intent?.getStringExtra(EXTRA_MODE))
-        sessionStartedAtMillis = System.currentTimeMillis()
-        sessionPersisted = false
-        latestPartialText = ""
-        sessionSegments.clear()
-        isStopping = false
-
-        RecognitionStateStore.startListening(mode)
-        startForeground(
-            RecognizerNotification.NOTIFICATION_ID,
-            notification.build("${getString(R.string.notification_running)}：${mode.title}"),
-        )
-
-        val recorder = AudioRecorder(this, dispatchers)
-        val recognizer = SherpaRecognizer(assets, mode)
-        activeRecognizer = recognizer
-        val engine = FirstPassEngine(recognizer, dispatchers)
-        val secondPassCorrector = SecondPassCorrector()
-        val endpointController = EndpointController()
-
-        recognitionJob = serviceScope.launch {
-            engine.recognize(recorder.chunks()).collect { event ->
-                when (event) {
-                    is RecognitionEvent.Partial -> {
-                        latestPartialText = event.update.partialText.trim()
-                        RecognitionStateStore.updatePartial(event.update.partialText)
-                    }
-
-                    is RecognitionEvent.Final -> {
-                        if (endpointController.shouldPersist(event.update)) {
-                            val corrected = secondPassCorrector.correct(event.update.finalText.orEmpty())
-                            val endedAt = event.update.capturedAtMillis
-                            if (corrected.isNotBlank()) {
-                                sessionSegments += corrected
-                            }
-                            latestPartialText = ""
-                            RecognitionStateStore.appendFinal(corrected, endedAt)
-                        }
-                    }
-
-                    is RecognitionEvent.Error -> {
-                        persistSession(System.currentTimeMillis())
-                        RecognitionStateStore.error(event.message)
-                        stopSelf()
-                    }
-                }
-            }
+        if (!PermissionUtils.hasRecordAudio(this)) {
+            RecognitionStateStore.fail(RecognitionError.MicrophonePermissionDenied)
+            promoteToForeground(mode)
+            shutDown()
+            return
         }
-    }
-
-    private fun stopRecognition() {
-        if (isStopping) return
-        isStopping = true
-
-        val endedAtMillis = System.currentTimeMillis()
-        recognitionJob?.cancel()
-        persistSession(endedAtMillis)
-        RecognitionStateStore.stop()
-        recognitionJob = null
-        activeRecognizer?.release()
-        activeRecognizer = null
-        stopForeground(STOP_FOREGROUND_REMOVE)
-        stopSelf()
-    }
-
-    private fun persistSession(endedAtMillis: Long) {
-        if (sessionPersisted || sessionStartedAtMillis == 0L) return
-
-        val sessionText = buildString {
-            sessionSegments.forEach { segment ->
-                if (segment.isNotBlank()) appendLine(segment.trim())
-            }
-            val tail = latestPartialText.trim()
-            if (tail.isNotBlank() && sessionSegments.lastOrNull()?.trim() != tail) {
-                appendLine(tail)
-            }
-        }.trim()
-
-        if (sessionText.isBlank()) {
-            sessionPersisted = true
+        if (!promoteToForeground(mode)) {
+            RecognitionStateStore.fail(RecognitionError.ForegroundServiceBlocked)
+            shutDown()
             return
         }
 
-        runBlocking(dispatchers.io) {
+        val session = CaptionSession(System.currentTimeMillis())
+        stopRequested = false
+        RecognitionStateStore.startListening(mode, session.startedAtMillis)
+
+        val engine = FirstPassEngine(SherpaRecognizer(assets, mode))
+        val corrector = SecondPassCorrector()
+        val endpointController = EndpointController()
+        val audio = AudioRecorder(this).chunks().takeWhile { !stopRequested }
+
+        recognitionJob = serviceScope.launch {
+            var failure: RecognitionError? = null
+            try {
+                engine.recognize(audio).collect { event ->
+                    when (event) {
+                        is RecognitionEvent.Partial -> {
+                            session.updatePartial(event.update.partialText)
+                            RecognitionStateStore.updatePartial(event.update.partialText.trim())
+                        }
+
+                        is RecognitionEvent.Final -> if (endpointController.shouldPersist(event.update)) {
+                            val text = corrector.correct(event.update.finalText.orEmpty())
+                            session.addFinal(text)
+                            if (text.isNotBlank()) {
+                                RecognitionStateStore.appendFinal(text, event.update.capturedAtMillis)
+                            }
+                        }
+
+                        is RecognitionEvent.Error -> failure = event.error
+                    }
+                }
+            } finally {
+                withContext(NonCancellable) {
+                    persist(session)
+                    RecognitionStateStore.finish(failure)
+                }
+                recognitionJob = null
+                shutDown()
+            }
+        }
+    }
+
+    private fun requestStop() {
+        val job = recognitionJob
+        if (job == null || !job.isActive) {
+            shutDown()
+            return
+        }
+        if (stopRequested) return
+        stopRequested = true
+        RecognitionStateStore.stopping()
+        serviceScope.launch {
+            delay(STOP_TIMEOUT_MILLIS)
+            if (job.isActive) job.cancel()
+        }
+    }
+
+    private fun promoteToForeground(mode: RecognitionMode): Boolean = try {
+        ServiceCompat.startForeground(
+            this,
+            RecognizerNotification.NOTIFICATION_ID,
+            notification.build(getString(R.string.notification_running, getString(mode.titleRes))),
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
+            } else {
+                0
+            },
+        )
+        true
+    } catch (error: RuntimeException) {
+        // SecurityException or ForegroundServiceStartNotAllowedException.
+        false
+    }
+
+    private suspend fun persist(session: CaptionSession) {
+        val text = session.transcript()
+        if (text.isBlank()) return
+        withContext(Dispatchers.IO) {
             (application as LocalCaptionApp).repository.saveTranscript(
-                text = sessionText,
-                startTimeMillis = sessionStartedAtMillis,
-                endTimeMillis = endedAtMillis,
+                text = text,
+                startTimeMillis = session.startedAtMillis,
+                endTimeMillis = System.currentTimeMillis(),
             )
         }
-        sessionPersisted = true
+    }
+
+    private fun shutDown() {
+        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+        stopSelf()
     }
 
     companion object {
         const val ACTION_START = "com.johnny.localcaption.action.START_RECOGNITION"
         const val ACTION_STOP = "com.johnny.localcaption.action.STOP_RECOGNITION"
         const val EXTRA_MODE = "com.johnny.localcaption.extra.MODE"
+        private const val STOP_TIMEOUT_MILLIS = 3_000L
     }
 }
