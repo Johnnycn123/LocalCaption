@@ -9,13 +9,16 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.johnny.localcaption.R
 import com.johnny.localcaption.asr.RecognitionMode
 import com.johnny.localcaption.ui.CaptionFontScale
 import com.johnny.localcaption.ui.component.FontScaleSelector
@@ -27,6 +30,7 @@ fun SettingsScreen(
     recognitionRunning: Boolean,
     onFontScaleChange: (CaptionFontScale) -> Unit,
     onModeChange: (RecognitionMode) -> Unit,
+    onOpenLanguageSettings: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     LazyColumn(
@@ -37,26 +41,23 @@ fun SettingsScreen(
     ) {
         item {
             Text(
-                "设置",
+                stringResource(R.string.settings),
                 style = MaterialTheme.typography.headlineSmall,
                 modifier = Modifier.semantics { heading() },
             )
         }
 
         item {
-            SettingsSection(title = "字幕字号") {
-                FontScaleSelector(
-                    selected = fontScale,
-                    onSelected = onFontScaleChange,
-                )
+            SettingsSection(title = stringResource(R.string.font_size)) {
+                FontScaleSelector(selected = fontScale, onSelected = onFontScaleChange)
             }
         }
 
         item {
-            SettingsSection(title = "识别模式") {
+            SettingsSection(title = stringResource(R.string.recognition_mode)) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        if (recognitionRunning) "实时字幕运行中，停止后可切换模式。" else "选择普通话字幕的停顿分段方式。",
+                        stringResource(if (recognitionRunning) R.string.mode_locked_hint else R.string.mode_hint),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -73,9 +74,22 @@ fun SettingsScreen(
         }
 
         item {
-            SettingsSection(title = "隐私") {
+            SettingsSection(title = stringResource(R.string.language)) {
                 Text(
-                    "中文普通话在设备上离线识别，不上传或保存音频。",
+                    stringResource(R.string.language_body),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                onOpenLanguageSettings?.let {
+                    OutlinedButton(onClick = it) { Text(stringResource(R.string.open_language_settings)) }
+                }
+            }
+        }
+
+        item {
+            SettingsSection(title = stringResource(R.string.privacy)) {
+                Text(
+                    stringResource(R.string.privacy_body),
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

@@ -77,7 +77,7 @@ class OnlineRecognizer(
 }
 
 private fun missingRuntime(): Nothing {
-    throw IllegalStateException(
-        "Missing sherpa-onnx runtime AAR. Run tools/setup-runtime-assets.ps1 and rebuild.",
+    throw UnsatisfiedLinkError(
+        "Missing sherpa-onnx runtime AAR. Run tools/setup-runtime-assets.ps1 and rebuild."
     )
 }

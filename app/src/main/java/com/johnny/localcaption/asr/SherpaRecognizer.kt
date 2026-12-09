@@ -2,6 +2,7 @@ package com.johnny.localcaption.asr
 
 import android.content.res.AssetManager
 import com.johnny.localcaption.audio.AudioChunk
+import com.johnny.localcaption.audio.AudioRecorder
 import com.k2fsa.sherpa.onnx.OnlineRecognizer
 import com.k2fsa.sherpa.onnx.OnlineStream
 
@@ -9,14 +10,17 @@ class SherpaRecognizer(
     private val assetManager: AssetManager,
     private val mode: RecognitionMode,
     private val modelManager: ModelManager = ModelManager(assetManager),
-) {
+) : StreamingRecognizer {
     private var recognizer: OnlineRecognizer? = null
     private var stream: OnlineStream? = null
 
-    fun initialize() {
+    override fun initialize() {
         val missingAssets = modelManager.missingAssets(mode)
-        require(missingAssets.isEmpty()) {
-            "缺少${mode.title}模型文件: ${missingAssets.joinToString()}"
+        if (missingAssets.isNotEmpty()) {
+            throw RecognitionException(
+                RecognitionError.ModelFilesMissing,
+                "Missing model files: ${missingAssets.joinToString()}",
+            )
         }
 
         try {
@@ -26,14 +30,15 @@ class SherpaRecognizer(
             )
             stream = recognizer?.createStream()
         } catch (error: UnsatisfiedLinkError) {
-            throw IllegalStateException(
-                "缺少 sherpa-onnx native 库：请运行 tools/setup-runtime-assets.ps1 并确认官方 AAR 已放入 app/libs",
+            throw RecognitionException(
+                RecognitionError.NativeRuntimeMissing,
+                "sherpa-onnx native library is missing; run tools/setup-runtime-assets.ps1",
                 error,
             )
         }
     }
 
-    fun accept(chunk: AudioChunk): RecognitionUpdate {
+    override fun accept(chunk: AudioChunk): RecognitionUpdate {
         val activeRecognizer = recognizer ?: error("识别器尚未初始化")
         val activeStream = stream ?: error("识别流尚未初始化")
 
@@ -62,9 +67,11 @@ class SherpaRecognizer(
         )
     }
 
-    fun finish(): RecognitionUpdate? {
+    override fun finish(): RecognitionUpdate? {
         val activeRecognizer = recognizer ?: return null
         val activeStream = stream ?: return null
+        // Tail padding flushes the streaming encoder's look-ahead before input ends.
+        activeStream.acceptWaveform(FloatArray(TAIL_PADDING_SAMPLES), AudioRecorder.SAMPLE_RATE)
         activeStream.inputFinished()
         while (activeRecognizer.isReady(activeStream)) {
             activeRecognizer.decode(activeStream)
@@ -80,10 +87,14 @@ class SherpaRecognizer(
         )
     }
 
-    fun release() {
+    override fun release() {
         stream?.release()
         stream = null
         recognizer?.release()
         recognizer = null
+    }
+
+    private companion object {
+        const val TAIL_PADDING_SAMPLES = AudioRecorder.SAMPLE_RATE / 2
     }
 }

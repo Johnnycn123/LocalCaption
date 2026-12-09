@@ -14,7 +14,7 @@ class ModelManager(
 ) {
     fun config(mode: RecognitionMode): OnlineRecognizerConfig {
         val endpointConfig = when (mode) {
-            RecognitionMode.Quick -> EndpointConfig(
+            RecognitionMode.Quick, RecognitionMode.English -> EndpointConfig(
                 rule1 = EndpointRule(false, 1.6f, 0.0f),
                 rule2 = EndpointRule(true, 0.65f, 0.0f),
                 rule3 = EndpointRule(false, 0.0f, 12.0f),

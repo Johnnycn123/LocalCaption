@@ -42,6 +42,20 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.johnny.localcaption.ui.statusRes
+import com.johnny.localcaption.ui.messageRes
+import com.johnny.localcaption.asr.RecognitionError
+import com.johnny.localcaption.R
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.Icons
+import androidx.annotation.StringRes
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.isTraversalGroup
@@ -75,6 +89,8 @@ fun HomeScreen(
     onFontScaleChange: (CaptionFontScale) -> Unit,
     onFavorite: (Long, Boolean) -> Unit,
     onDelete: (Long) -> Unit,
+    onOpenAppSettings: () -> Unit,
+    onOpenLanguageSettings: (() -> Unit)?,
 ) {
     var selectedTab by rememberSaveable { mutableStateOf(MainTab.Caption) }
     var activeSheet by rememberSaveable { mutableStateOf<SettingsSheet?>(null) }
@@ -130,6 +146,7 @@ fun HomeScreen(
                     selectedMode = selectedMode,
                     onModeClick = { activeSheet = SettingsSheet.Mode },
                     onFontClick = { activeSheet = SettingsSheet.Font },
+                    onOpenAppSettings = onOpenAppSettings,
                 )
 
                 MainTab.History -> HistoryScreen(
@@ -150,6 +167,7 @@ fun HomeScreen(
                     recognitionRunning = recognitionState.isRunning,
                     onFontScaleChange = onFontScaleChange,
                     onModeChange = onModeChange,
+                    onOpenLanguageSettings = onOpenLanguageSettings,
                 )
             }
         }
@@ -163,6 +181,7 @@ private fun CaptionPage(
     selectedMode: RecognitionMode,
     onModeClick: () -> Unit,
     onFontClick: () -> Unit,
+    onOpenAppSettings: () -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -177,6 +196,7 @@ private fun CaptionPage(
             fontScale = fontScale,
             onModeClick = onModeClick,
             onFontClick = onFontClick,
+            onOpenAppSettings = onOpenAppSettings,
             modifier = Modifier.semantics { traversalIndex = 0f },
         )
         LiveCaptionPanel(
@@ -198,9 +218,16 @@ private fun CompactStatusHeader(
     fontScale: CaptionFontScale,
     onModeClick: () -> Unit,
     onFontClick: () -> Unit,
+    onOpenAppSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val status = rememberStatusPresentation(state)
+    val modeTitle = stringResource(selectedMode.titleRes)
+    val fontLabel = stringResource(fontScale.labelRes)
+    val modeCd = stringResource(R.string.adjust_mode_cd)
+    val modeState = stringResource(R.string.current_mode_state, modeTitle)
+    val fontCd = stringResource(R.string.adjust_font_cd)
+    val fontState = stringResource(R.string.current_font_state, fontLabel)
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
@@ -219,14 +246,14 @@ private fun CompactStatusHeader(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
-                    Text("中文普通话实时字幕", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.caption_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     Text(
-                        "离线识别普通话，不保存音频",
+                        stringResource(R.string.caption_subtitle),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Text(
-                        "${selectedMode.title} · ${selectedMode.compactModelName()}",
+                        "$modeTitle · ${stringResource(selectedMode.modelNameRes)}",
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -240,28 +267,31 @@ private fun CompactStatusHeader(
             ) {
                 AssistChip(
                     onClick = onModeClick,
-                    label = { Text(selectedMode.title) },
+                    label = { Text(modeTitle) },
                     modifier = Modifier.semantics {
-                        contentDescription = "调整识别模式"
-                        stateDescription = "当前模式：${selectedMode.title}"
+                        contentDescription = modeCd
+                        stateDescription = modeState
                     },
                 )
                 AssistChip(
                     onClick = onFontClick,
-                    label = { Text("字号：${fontScale.label}") },
+                    label = { Text(stringResource(R.string.font_chip, fontLabel)) },
                     modifier = Modifier.semantics {
-                        contentDescription = "调整字幕字号"
-                        stateDescription = "当前字号：${fontScale.label}"
+                        contentDescription = fontCd
+                        stateDescription = fontState
                     },
                 )
             }
 
-            state.latestError?.let {
+            state.error?.let { error ->
                 Text(
-                    text = it,
+                    text = stringResource(error.messageRes()),
                     color = MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.bodyMedium,
                 )
+                if (error == RecognitionError.MicrophonePermissionDenied) {
+                    OutlinedButton(onClick = onOpenAppSettings) { Text(stringResource(R.string.open_settings)) }
+                }
             }
         }
     }
@@ -269,12 +299,13 @@ private fun CompactStatusHeader(
 
 @Composable
 private fun StatusChip(status: StatusPresentation) {
+    val statusCd = stringResource(R.string.status_cd, status.label)
     Surface(
         color = MaterialTheme.colorScheme.surface,
         shape = RoundedCornerShape(999.dp),
         modifier = Modifier
             .heightIn(min = 36.dp)
-            .semantics { contentDescription = "当前状态：${status.label}" },
+            .semantics { contentDescription = statusCd },
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
@@ -304,6 +335,7 @@ private fun LiveCaptionPanel(
     val lineHeight = (fontScale.bodySp * fontScale.lineHeightMultiplier).sp
     val partialSize = (fontScale.bodySp * 0.72f).coerceAtLeast(20f).sp
     val partialLineHeight = (fontScale.bodySp * 0.96f).coerceAtLeast(28f).sp
+    val panelCd = stringResource(R.string.caption_panel_cd)
 
     LaunchedEffect(finalText, partialText, scrollState.maxValue) {
         scrollState.animateScrollTo(scrollState.maxValue)
@@ -313,7 +345,7 @@ private fun LiveCaptionPanel(
         modifier = modifier
             .fillMaxWidth()
             .semantics {
-                contentDescription = "中文普通话实时字幕内容"
+                contentDescription = panelCd
             },
         shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -324,7 +356,7 @@ private fun LiveCaptionPanel(
                 .padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Text("字幕内容", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.caption_panel_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
 
             if (!hasText) {
                 Box(
@@ -332,11 +364,9 @@ private fun LiveCaptionPanel(
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        if (state.isRunning) {
-                            "正在聆听，请说普通话"
-                        } else {
-                            "点击下方按钮开始普通话字幕"
-                        },
+                        stringResource(
+                            if (state.isRunning) R.string.caption_empty_running else R.string.caption_empty_idle,
+                        ),
                         style = MaterialTheme.typography.titleLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
@@ -365,7 +395,7 @@ private fun LiveCaptionPanel(
                         if (partialText.isNotBlank()) {
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Text(
-                                    text = "正在识别：",
+                                    text = stringResource(R.string.caption_partial_label),
                                     style = MaterialTheme.typography.labelLarge,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -413,11 +443,8 @@ private fun BottomArea(
                     NavigationBarItem(
                         selected = selectedTab == tab,
                         onClick = { onTabSelected(tab) },
-                        icon = { Text(tab.shortLabel, fontWeight = FontWeight.Bold) },
-                        label = { Text(tab.label) },
-                        modifier = Modifier.semantics {
-                            contentDescription = "切换到${tab.label}页面"
-                        },
+                        icon = { Icon(tab.icon, contentDescription = null) },
+                        label = { Text(stringResource(tab.labelRes)) },
                     )
                 }
             }
@@ -434,8 +461,8 @@ private fun FontSizeSheet(
         modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("字幕字号", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-        Text("选择实时字幕正文大小。", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(stringResource(R.string.font_size), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.font_sheet_hint), color = MaterialTheme.colorScheme.onSurfaceVariant)
         FontScaleSelector(selected = selected, onSelected = onSelected)
     }
 }
@@ -450,9 +477,9 @@ private fun RecognitionModeSheet(
         modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("识别模式", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.recognition_mode), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Text(
-            if (recognitionRunning) "实时字幕运行中，停止后可切换模式。" else "选择普通话字幕的停顿分段方式。",
+            stringResource(if (recognitionRunning) R.string.mode_locked_hint else R.string.mode_hint),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         RecognitionMode.entries.forEach { mode ->
@@ -474,14 +501,17 @@ internal fun RecognitionModeOption(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val title = stringResource(mode.titleRes)
+    val description = stringResource(mode.descriptionRes)
+    val selectedState = stringResource(if (selected) R.string.state_selected else R.string.state_not_selected)
     Surface(
         onClick = onClick,
         enabled = enabled,
         modifier = modifier
             .fillMaxWidth()
             .semantics {
-                contentDescription = "${mode.title}，${mode.userFacingDescription()}"
-                stateDescription = if (selected) "已选择" else "未选择"
+                contentDescription = "$title, $description"
+                stateDescription = selectedState
             },
         shape = RoundedCornerShape(20.dp),
         color = if (selected) {
@@ -499,27 +529,21 @@ internal fun RecognitionModeOption(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Text(mode.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Text(
-                    mode.userFacingDescription(),
+                    description,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Text(if (selected) "已选" else "选择", fontWeight = FontWeight.Bold)
+            Text(stringResource(if (selected) R.string.option_selected else R.string.option_select), fontWeight = FontWeight.Bold)
         }
     }
 }
 
 @Composable
 private fun rememberStatusPresentation(state: RecognitionUiState): StatusPresentation {
-    val label = when (state.status) {
-        RecognitionStatus.Idle -> if (state.startedAtMillis == null) "未开始" else "已停止"
-        RecognitionStatus.Listening -> "正在听"
-        RecognitionStatus.Recognizing -> "正在识别"
-        RecognitionStatus.Stopping -> "已停止"
-        RecognitionStatus.Error -> if (state.latestError?.contains("权限") == true) "权限未开启" else "异常"
-    }
+    val label = stringResource(state.statusRes())
     val color = when (state.status) {
         RecognitionStatus.Listening,
         RecognitionStatus.Recognizing -> MaterialTheme.colorScheme.primary
@@ -540,27 +564,16 @@ private data class StatusPresentation(
 )
 
 private enum class MainTab(
-    val label: String,
-    val shortLabel: String,
+    @StringRes val labelRes: Int,
+    val icon: ImageVector,
 ) {
-    Caption("字幕", "字"),
-    History("历史", "历"),
-    Favorites("收藏", "收"),
-    Settings("设置", "设"),
+    Caption(R.string.tab_caption, Icons.Filled.Home),
+    History(R.string.tab_history, Icons.AutoMirrored.Filled.List),
+    Favorites(R.string.tab_favorites, Icons.Filled.Star),
+    Settings(R.string.tab_settings, Icons.Filled.Settings),
 }
 
 private enum class SettingsSheet {
     Font,
     Mode,
-}
-
-private fun RecognitionMode.compactModelName(): String {
-    return "Zipformer 14M"
-}
-
-private fun RecognitionMode.userFacingDescription(): String {
-    return when (this) {
-        RecognitionMode.Quick -> "使用同一普通话模型，短暂停顿后尽快完成一段字幕。"
-        RecognitionMode.Accurate -> "使用同一普通话模型，等待更长停顿，减少短暂停顿造成的断句。"
-    }
 }

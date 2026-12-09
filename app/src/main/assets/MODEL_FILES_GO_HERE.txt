@@ -1,21 +1,20 @@
-请把中文普通话流式模型放在以下目录：
+Run tools/setup-runtime-assets.ps1 to download and SHA-256-verify the runtime files.
+运行 tools/setup-runtime-assets.ps1 即可下载并按 SHA-256 校验以下运行文件。
 
+app/libs/sherpa-onnx-static-link-onnxruntime-1.13.4.aar
+
+Mandarin / 中文普通话 (Apache-2.0, revision 204ad334e2e683fd295359930cc16fc0432a23ac)
+https://huggingface.co/csukuangfj/sherpa-onnx-streaming-zipformer-zh-14M-2023-02-23
 app/src/main/assets/sherpa-onnx-streaming-zipformer-zh-14M-2023-02-23/
   encoder-epoch-99-avg-1.int8.onnx
   decoder-epoch-99-avg-1.int8.onnx
   joiner-epoch-99-avg-1.int8.onnx
   tokens.txt
 
-模型来源：
-https://huggingface.co/csukuangfj/sherpa-onnx-streaming-zipformer-zh-14M-2023-02-23
-许可证：Apache-2.0
-固定版本：204ad334e2e683fd295359930cc16fc0432a23ac
-
-原生运行库请放在：
-
-app/libs/sherpa-onnx-static-link-onnxruntime-1.13.4.aar
-
-建议直接运行 tools/setup-runtime-assets.ps1；脚本会下载固定版本并校验全部 SHA-256。
-
-English: Place the pinned Apache-2.0 Mandarin model files and the official
-sherpa-onnx AAR at the paths above, or run tools/setup-runtime-assets.ps1.
+English / 英文，实验 (Apache-2.0, revision d42f2d9f7ca24806fb667456a18a9f1b60f70d16)
+https://huggingface.co/csukuangfj/sherpa-onnx-streaming-zipformer-en-20M-2023-02-17
+app/src/main/assets/sherpa-onnx-streaming-zipformer-en-20M-2023-02-17/
+  encoder-epoch-99-avg-1.int8.onnx
+  decoder-epoch-99-avg-1.int8.onnx
+  joiner-epoch-99-avg-1.int8.onnx
+  tokens.txt

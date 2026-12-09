@@ -39,7 +39,7 @@ function Download-File {
         Write-Host "curl failed; trying Invoke-WebRequest"
     }
 
-    Invoke-WebRequest -Uri $Url -OutFile $OutFile -TimeoutSec 600 -Headers @{ "User-Agent" = "Codex" }
+    Invoke-WebRequest -Uri $Url -OutFile $OutFile -TimeoutSec 600 -Headers @{ "User-Agent" = "LocalCaption-build" }
 }
 
 function Expand-Zip {
@@ -52,7 +52,10 @@ function Expand-Zip {
         Remove-Item -LiteralPath $Destination -Recurse -Force
     }
     New-Item -ItemType Directory -Force -Path $Destination | Out-Null
-    Expand-Archive -LiteralPath $Archive -DestinationPath $Destination -Force
+    # Expand-Archive in Windows PowerShell 5.1 fails on some SDK archives;
+    # the .NET extractor is faster and handles them reliably.
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    [System.IO.Compression.ZipFile]::ExtractToDirectory($Archive, $Destination)
 }
 
 if ((-not (Test-Path (Join-Path $jdkDir "bin/java.exe"))) -or $Force) {

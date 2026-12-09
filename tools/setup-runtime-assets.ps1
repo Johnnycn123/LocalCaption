@@ -13,8 +13,12 @@ $modelRevision = "204ad334e2e683fd295359930cc16fc0432a23ac"
 $modelBaseUrl = "https://huggingface.co/csukuangfj/$modelName/resolve/$modelRevision"
 $modelTarget = Join-Path $assetsDir $modelName
 $aarName = "sherpa-onnx-static-link-onnxruntime-1.13.4.aar"
+$englishModelName = "sherpa-onnx-streaming-zipformer-en-20M-2023-02-17"
+$englishModelRevision = "d42f2d9f7ca24806fb667456a18a9f1b60f70d16"
+$englishBaseUrl = "https://huggingface.co/csukuangfj/$englishModelName/resolve/$englishModelRevision"
+$englishTarget = Join-Path $assetsDir $englishModelName
 
-New-Item -ItemType Directory -Force -Path $libsDir, $modelTarget | Out-Null
+New-Item -ItemType Directory -Force -Path $libsDir, $modelTarget, $englishTarget | Out-Null
 
 function Install-VerifiedFile {
     param(
@@ -90,6 +94,26 @@ $runtimeFiles = @(
         Url = "$modelBaseUrl/tokens.txt?download=true"
         Path = (Join-Path $modelTarget "tokens.txt")
         Sha256 = "8B294DB9045D6E5F94647F4C1EEC1AF4DA143A75053C399611444B378FF966AC"
+    },
+    @{
+        Url = "$englishBaseUrl/encoder-epoch-99-avg-1.int8.onnx?download=true"
+        Path = (Join-Path $englishTarget "encoder-epoch-99-avg-1.int8.onnx")
+        Sha256 = "3810755CE7C3AB26B42A8BCF39D191308FA27FB0F53358823BA46141D03B7EB3"
+    },
+    @{
+        Url = "$englishBaseUrl/decoder-epoch-99-avg-1.int8.onnx?download=true"
+        Path = (Join-Path $englishTarget "decoder-epoch-99-avg-1.int8.onnx")
+        Sha256 = "21E2A2ACD961B3AC72F55BE2F10F1A285E1B0B0BA010D7C0B6EAB141411B163C"
+    },
+    @{
+        Url = "$englishBaseUrl/joiner-epoch-99-avg-1.int8.onnx?download=true"
+        Path = (Join-Path $englishTarget "joiner-epoch-99-avg-1.int8.onnx")
+        Sha256 = "E085D73B593CF9B0707F370DBD656D58327D3FE36D80D849202EF81DF02CB01E"
+    },
+    @{
+        Url = "$englishBaseUrl/tokens.txt?download=true"
+        Path = (Join-Path $englishTarget "tokens.txt")
+        Sha256 = "49E3C2646595FD907228B3C6787069658F67B17377C60AEB8619C4551B2316FB"
     }
 )
 

@@ -11,6 +11,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.res.stringResource
+import com.johnny.localcaption.R
 import com.johnny.localcaption.ui.CaptionFontScale
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -20,15 +22,19 @@ fun FontScaleSelector(
     onSelected: (CaptionFontScale) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val description = stringResource(R.string.adjust_font_cd)
+    val state = stringResource(R.string.current_font_state, stringResource(selected.labelRes))
     SingleChoiceSegmentedButtonRow(
         modifier = modifier
             .fillMaxWidth()
             .semantics {
-                contentDescription = "调整字幕字号"
-                stateDescription = "当前字号：${selected.label}"
+                contentDescription = description
+                stateDescription = state
             },
     ) {
         CaptionFontScale.entries.forEachIndexed { index, scale ->
+            val label = stringResource(scale.labelRes)
+            val optionDescription = stringResource(R.string.font_option_cd, label)
             SegmentedButton(
                 selected = selected == scale,
                 onClick = { onSelected(scale) },
@@ -36,9 +42,9 @@ fun FontScaleSelector(
                     index = index,
                     count = CaptionFontScale.entries.size,
                 ),
-                label = { Text(scale.label) },
+                label = { Text(label) },
                 modifier = Modifier.semantics {
-                    contentDescription = "选择${scale.label}字号"
+                    contentDescription = optionDescription
                 },
             )
         }
